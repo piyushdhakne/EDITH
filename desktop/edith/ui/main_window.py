@@ -1,6 +1,9 @@
+from datetime import datetime
+
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QMainWindow,
-                               QScrollArea, QStackedWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QListWidget,
+                               QMainWindow, QScrollArea, QStackedWidget,
+                               QVBoxLayout, QWidget)
 
 from edith.server.ingest import Ingestor
 from edith.ui import pages
@@ -9,6 +12,8 @@ from edith.ui import pages
 class MainWindow(QMainWindow):
     NAV_ITEMS = ["⌂   Dashboard", "◷   Activity", "▤   Notifications",
                  "▥   App usage", "◈   Device", "⌁   Connection", "⚙   Privacy"]
+    PAGE_NAMES = ["Dashboard", "Activity", "Notifications", "App usage",
+                  "Device", "Connection", "Privacy"]
 
     def __init__(self, db):
         super().__init__()
@@ -68,6 +73,40 @@ class MainWindow(QMainWindow):
         footer.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         side.addWidget(footer)
 
+        content = QWidget()
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(0)
+
+        topbar = QWidget()
+        topbar.setObjectName("topbar")
+        top_layout = QHBoxLayout(topbar)
+        top_layout.setContentsMargins(26, 13, 26, 13)
+        top_layout.setSpacing(16)
+
+        self.section_label = QLabel("DASHBOARD")
+        self.section_label.setObjectName("topbarSection")
+        top_layout.addWidget(self.section_label)
+        top_layout.addStretch(1)
+
+        self.module_search = QLineEdit()
+        self.module_search.setObjectName("moduleSearch")
+        self.module_search.setPlaceholderText("Jump to a module  ·  Enter a page name")
+        self.module_search.setClearButtonEnabled(True)
+        self.module_search.setFixedWidth(270)
+        self.module_search.returnPressed.connect(self.jump_to_module)
+        top_layout.addWidget(self.module_search)
+
+        self.clock = QLabel()
+        self.clock.setObjectName("topbarClock")
+        self.clock.setMinimumWidth(150)
+        self.clock.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        top_layout.addWidget(self.clock)
+
+        local_badge = QLabel("●  LOCAL DESKTOP")
+        local_badge.setObjectName("localBadge")
+        top_layout.addWidget(local_badge)
+
         self.stack = QStackedWidget()
         self.pages = []
         for page in screens:
@@ -77,18 +116,41 @@ class MainWindow(QMainWindow):
             self.stack.addWidget(scroll)
             self.pages.append(page)
 
+        content_layout.addWidget(topbar)
+        content_layout.addWidget(self.stack, 1)
         layout.addWidget(sidebar)
-        layout.addWidget(self.stack, 1)
+        layout.addWidget(content, 1)
         self.setCentralWidget(root)
+
         self.nav.setCurrentRow(0)
+        self.update_clock()
+        self.clock_timer = QTimer(self)
+        self.clock_timer.timeout.connect(self.update_clock)
+        self.clock_timer.start(1000)
         self.refresh()
 
         self.purge_timer = QTimer(self)
         self.purge_timer.timeout.connect(self.purge)
         self.purge_timer.start(60 * 60 * 1000)
 
+    def update_clock(self):
+        self.clock.setText(datetime.now().astimezone().strftime("%a  %d %b  ·  %H:%M:%S"))
+
+    def jump_to_module(self):
+        query = self.module_search.text().strip().casefold()
+        if not query:
+            return
+        for index, name in enumerate(self.PAGE_NAMES):
+            if query in name.casefold():
+                self.nav.setCurrentRow(index)
+                self.module_search.clear()
+                return
+        self.module_search.setToolTip("No matching module. Try Dashboard, Activity, Device or Privacy.")
+
     def stack_index(self, index):
-        self.stack.setCurrentIndex(index)
+        if 0 <= index < self.stack.count():
+            self.stack.setCurrentIndex(index)
+            self.section_label.setText(self.PAGE_NAMES[index].upper())
 
     def purge(self):
         self.db.purge()
