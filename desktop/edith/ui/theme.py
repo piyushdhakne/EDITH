@@ -33,10 +33,14 @@ QLabel, QCheckBox {{ background:transparent; }}
 #statusPill {{ background:#102A3E; border:1px solid {LINE}; border-radius:12px; padding:7px 12px; }}
 QListWidget {{ background:{PANEL}; border:1px solid {LINE}; border-radius:9px; padding:8px; }}
 QListWidget::item {{ padding:10px 8px; border-bottom:1px solid #14283A; }}
-QPushButton, QSpinBox {{
+QPushButton, QSpinBox, QLineEdit {{
     background:{PANEL_ALT}; border:1px solid #245273; border-radius:7px;
     padding:9px 14px; color:{TEXT};
 }}
+QTextEdit {{ background:#081321; border:1px solid {LINE}; border-radius:8px; padding:10px; color:{TEXT}; }}
+#assistantTranscript {{ background:#081321; border:1px solid #1A3A54; }}
+QLineEdit:focus, QTextEdit:focus {{ border-color:{CYAN}; }}
+
 QPushButton:hover, QPushButton:focus {{ border-color:{CYAN}; background:#10283B; }}
 QCheckBox {{ spacing:10px; padding:8px 2px; }}
 QCheckBox::indicator {{ width:17px; height:17px; border:1px solid #45647D; border-radius:4px; background:{PANEL_ALT}; }}
