@@ -1,11 +1,11 @@
 from datetime import datetime
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QProcess, Qt
 from PySide6.QtWidgets import (QCheckBox, QGridLayout, QHBoxLayout, QMessageBox,
                                QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
 from edith.core.state import show
-from edith.ui.freefall_panel import FreefallPanel
+from edith.ai.freefall import is_windows_preview_client\nfrom edith.ui.freefall_panel import FreefallPanel
 from edith.ui.widgets import Card, EventList, Reactor, ValueCard, label
 
 
@@ -102,13 +102,14 @@ class Dashboard(Page):
         screen.box.addWidget(label("No screen frames are captured by EDITH in the background.", "muted"))
         bottom.addWidget(screen, 1)
         controls = Card("⌁  ENGINE CONTROL", "Quick controls for the embedded assistant")
-        self.readiness_button = QPushButton("Run readiness check")
+        self.readiness_button = QPushButton("Freefall CLI help" if is_windows_preview_client(self.freefall_panel.executable) else "Run readiness check")
         self.readiness_button.clicked.connect(self.freefall_panel.run_doctor)
         self.readiness_button.setEnabled(bool(self.freefall_panel.executable))
         controls.box.addWidget(self.readiness_button)
         self.stop_button = QPushButton("Stop current task")
         self.stop_button.clicked.connect(self.freefall_panel.stop_process)
         self.stop_button.setEnabled(False)
+        self.freefall_panel.process.stateChanged.connect(self._freefall_state_changed)
         controls.box.addWidget(self.stop_button)
         bottom.addWidget(controls, 1)
         workspace.addLayout(bottom, 2, 0)
@@ -120,6 +121,16 @@ class Dashboard(Page):
             "●  INSTALL FREEFALL WINDOWS PREVIEW")
         if self.freefall_panel.executable:
             self.engine_status.setObjectName("statusOnline")
+
+    def _freefall_state_changed(self, state):
+        running = state != QProcess.NotRunning
+        self.screen_status.setText(
+            "●  TASK RUNNING  ·  SCREEN ACCESS IS CONTROLLED BY FREEFALL"
+            if running else "○  IDLE  ·  Waiting for a request")
+        self.screen_status.setObjectName("statusOnline" if running else "statusOffline")
+        self.screen_status.style().unpolish(self.screen_status)
+        self.screen_status.style().polish(self.screen_status)
+        self.stop_button.setEnabled(running)
 
     def set_system_snapshot(self, snapshot):
         self.pc_cpu.value.setText(
@@ -149,7 +160,6 @@ class Dashboard(Page):
         self.phone_battery.setText(f"Battery  ·  {battery}{charging}")
         self.phone_app.setText(f"Current app  ·  {show(state.foreground_app)}")
         self.recent.load(self.db.events(limit=7))
-        self.stop_button.setEnabled(self.freefall_panel.process.state() != 0)
 
 
 class Events(Page):
