@@ -28,6 +28,10 @@ class Dashboard(Page):
         super().__init__("Overview", "INTELLIGENCE  ·  CONTROL  ·  INTEGRATION")
         self.db = db
         self.setObjectName("overviewPage")
+        self.box.itemAt(0).widget().hide()
+        self.box.itemAt(1).widget().hide()
+        self.box.setContentsMargins(16, 12, 16, 16)
+        self.box.setSpacing(12)
 
         workspace = QGridLayout()
         workspace.setContentsMargins(0, 0, 0, 0)
