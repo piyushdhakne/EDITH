@@ -1,38 +1,38 @@
-"""Safe command adapter for the official Freefall CLI.
-
-EDITH starts Freefall in explicit dry-run mode. It never silently enables live
-mouse/keyboard actions or auto-accepts Freefall's data-sharing consent prompt.
-"""
+"""Command adapter for the official Freefall CLI and Windows preview."""
 from __future__ import annotations
-
 import os
 import shutil
 from pathlib import Path
 
-
 MAX_PROMPT_LENGTH = 4000
 
-
 def find_freefall_executable() -> str | None:
-    """Find the official Freefall CLI without guessing install locations."""
-    for candidate in ("freefall", "freefall.exe"):
+    """Prefer the native Windows preview client, then the Python CLI."""
+    for candidate in ("freefall-windows", "freefall-windows.exe", "freefall", "freefall.exe"):
         found = shutil.which(candidate)
         if found:
             return str(Path(found))
     return None
 
+def is_windows_preview_client(executable: str | None) -> bool:
+    return bool(executable and Path(executable).stem.casefold() == "freefall-windows")
 
-def build_doctor_args() -> list[str]:
+def build_doctor_args(executable: str | None = None) -> list[str]:
+    if is_windows_preview_client(executable):
+        return ["--help"]
     return ["doctor"]
 
-
-def build_task_args(prompt: str, provider: str | None = None) -> list[str]:
-    """Build a non-executing dry-run request; live mode is intentionally absent."""
+def build_task_args(prompt: str, provider: str | None = None, executable: str | None = None) -> list[str]:
+    """Build a dry-run request; never add Freefall live mode."""
     prompt = prompt.strip()
     if not prompt:
         raise ValueError("Enter a request first.")
     if len(prompt) > MAX_PROMPT_LENGTH:
         raise ValueError(f"Requests must be {MAX_PROMPT_LENGTH} characters or fewer.")
+    if is_windows_preview_client(executable):
+        if provider and provider.strip():
+            raise ValueError("Choose the model in the Freefall Windows app. The Windows task client uses the brain configured there.")
+        return ["--text", prompt]
     args = ["run", "--dry-run", "--text", prompt]
     if provider:
         provider = provider.strip()
@@ -41,9 +41,7 @@ def build_task_args(prompt: str, provider: str | None = None) -> list[str]:
         args.extend(["--provider", provider])
     return args
 
-
 def freefall_environment() -> dict[str, str]:
-    """Return a minimal inherited environment for the child process."""
     env = os.environ.copy()
     env["PYTHONUNBUFFERED"] = "1"
     return env
