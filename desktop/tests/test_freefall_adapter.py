@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from edith.ai.freefall import (
@@ -33,7 +34,7 @@ class FreefallAdapterTests(unittest.TestCase):
 
     @patch("edith.ai.freefall.shutil.which", side_effect=[None, "/tools/freefall.exe"])
     def test_executable_discovery(self, _which):
-        self.assertEqual(find_freefall_executable(), "/tools/freefall.exe")
+        self.assertEqual(Path(find_freefall_executable()), Path("/tools/freefall.exe"))
 
 
 if __name__ == "__main__":
