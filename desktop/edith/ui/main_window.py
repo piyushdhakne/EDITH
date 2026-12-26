@@ -12,9 +12,10 @@ from edith.ui import pages
 
 class MainWindow(QMainWindow):
     NAV_ITEMS = ["⌂   Dashboard", "◷   Activity", "▤   Notifications",
-                 "▥   App usage", "◈   Device", "⌁   Connection", "⚙   Privacy"]
+                 "▥   App usage", "◈   Device", "✦   AI Engines",
+                 "⌁   Connection", "⚙   Privacy"]
     PAGE_NAMES = ["Dashboard", "Activity", "Notifications", "App usage",
-                  "Device", "Connection", "Privacy"]
+                  "Device", "AI Engines", "Connection", "Privacy"]
 
     def __init__(self, db):
         super().__init__()
@@ -32,6 +33,7 @@ class MainWindow(QMainWindow):
                          "No notifications yet. Phone notification sync is a later module."),
             pages.AppUsage(),
             pages.Device(),
+            pages.AIEngines(),
             pages.Connection(),
             pages.Privacy(db, lambda: self.ingestor.reset(),
                           lambda: self.ingestor.apply_permissions()),
