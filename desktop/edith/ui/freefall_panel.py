@@ -1,15 +1,15 @@
-from PySide6.QtCore import QProcess, QProcessEnvironment
+from PySide6.QtCore import QProcess, QProcessEnvironment, Qt
 from PySide6.QtGui import QTextCursor
-from PySide6.QtWidgets import (
-    QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QTextEdit, QVBoxLayout, QWidget
-)
+from PySide6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QPushButton,
+                               QTextEdit, QVBoxLayout, QWidget)
 
-from edith.ai.freefall import build_doctor_args, build_task_args, find_freefall_executable
+from edith.ai.freefall import (build_doctor_args, build_task_args,
+                                find_freefall_executable)
 from edith.ui.widgets import Card, label
 
 
 class FreefallPanel(QWidget):
-    """EDITH control surface for Freefall. Requests stay in dry-run mode."""
+    """Compact in-dashboard Freefall chat connected to the official CLI."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -22,116 +22,106 @@ class FreefallPanel(QWidget):
         self.process.errorOccurred.connect(self._error)
 
         root = QVBoxLayout(self)
-        root.setSpacing(14)
-
-        overview = Card("FREEFALL  ·  SCREEN AND VOICE AGENT",
-                        "Official Freefall CLI integration. Windows support is preview software.")
-        status_row = QHBoxLayout()
-        self.status = QLabel(
-            ("AVAILABLE  ·  " + self.executable) if self.executable
-            else "NOT DETECTED  ·  Install Freefall and add its CLI to PATH"
-        )
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(8)
+        heading = QHBoxLayout()
+        heading.addWidget(label("✦  FREEFALL ASSISTANT", "cardHeading"))
+        heading.addStretch(1)
+        self.status = QLabel("CLI AVAILABLE" if self.executable else "FREEFALL NOT INSTALLED")
         self.status.setObjectName("statusOnline" if self.executable else "statusOffline")
-        status_row.addWidget(self.status, 1)
-        self.doctor = QPushButton("Run readiness check")
+        heading.addWidget(self.status)
+        self.doctor = QPushButton("Readiness")
         self.doctor.setEnabled(bool(self.executable))
         self.doctor.clicked.connect(self.run_doctor)
-        status_row.addWidget(self.doctor)
-        overview.box.addLayout(status_row)
-        overview.box.addWidget(label(
-            "EDITH preserves Freefall's own safety and consent controls. Requests start in Dry-run: "
-            "they can plan and explain, but do not click or type. Screen data is not sent until "
-            "you explicitly approve Freefall's provider-sharing prompt.", "muted"))
-        root.addWidget(overview)
+        heading.addWidget(self.doctor)
+        root.addLayout(heading)
 
-        ask = Card("ASK FREEFALL", "Submit a task from inside EDITH.")
-        self.provider = QComboBox()
-        self.provider.setEditable(True)
-        self.provider.addItems(["", "ollama:qwen2.5vl:7b", "ollama:llava"])
-        self.provider.setToolTip("Optional provider in vendor:model format.")
-        ask.box.addWidget(label("Optional provider · leave blank for Freefall's configured default", "cardHeading"))
-        ask.box.addWidget(self.provider)
+        self.transcript = QTextEdit()
+        self.transcript.setObjectName("assistantTranscript")
+        self.transcript.setReadOnly(True)
+        self.transcript.setMinimumHeight(190)
+        self.transcript.setPlaceholderText(
+            "Freefall conversation appears here. Configure and start the official Freefall brain first.")
+        root.addWidget(self.transcript, 1)
+
+        composer = QHBoxLayout()
+        composer.setSpacing(8)
         self.prompt = QLineEdit()
-        self.prompt.setPlaceholderText("Ask Freefall to explain what is on screen…")
-        self.prompt.returnPressed.connect(self.run_task)
-        ask.box.addWidget(self.prompt)
-
-        controls = QHBoxLayout()
-        self.run = QPushButton("Run dry-run")
-        self.run.setEnabled(bool(self.executable))
-        self.run.clicked.connect(self.run_task)
-        controls.addWidget(self.run)
-        self.approve = QPushButton("Approve sharing prompt")
+        self.prompt.setPlaceholderText("Ask Freefall anything about your PC…")
+        self.prompt.returnPressed.connect(self.send_prompt)
+        composer.addWidget(self.prompt, 1)
+        self.send = QPushButton("➤  Send")
+        self.send.setEnabled(bool(self.executable))
+        self.send.clicked.connect(self.send_prompt)
+        composer.addWidget(self.send)
+        self.approve = QPushButton("Approve sharing")
         self.approve.setEnabled(False)
-        self.approve.setToolTip("Only click after reading Freefall's displayed consent request.")
+        self.approve.setToolTip("Only approve after reviewing the provider and data-sharing notice in the conversation.")
         self.approve.clicked.connect(self.approve_consent)
-        controls.addWidget(self.approve)
+        composer.addWidget(self.approve)
         self.stop = QPushButton("Stop")
         self.stop.setEnabled(False)
         self.stop.clicked.connect(self.stop_process)
-        controls.addWidget(self.stop)
-        ask.box.addLayout(controls)
+        composer.addWidget(self.stop)
+        root.addLayout(composer)
+        root.addWidget(label(
+            "Dry-run by default · Freefall controls its own model, permissions and safety prompts.",
+            "muted"))
 
-        self.output = QTextEdit()
-        self.output.setReadOnly(True)
-        self.output.setMinimumHeight(260)
-        self.output.setPlaceholderText("Freefall readiness and task output appear here.")
-        ask.box.addWidget(self.output)
-        root.addWidget(ask, 1)
-
-        info = Card("ENGINE SAFETY")
-        info.box.addWidget(label(
-            "This first integration exposes readiness checks and dry-run tasks. It never adds "
-            "the --live flag or automatically accepts data-sharing consent. Live control will "
-            "remain a separate, explicit feature.", "muted"))
-        root.addWidget(info)
+    def _append(self, text):
+        self.transcript.moveCursor(QTextCursor.End)
+        self.transcript.insertPlainText(text)
+        self.transcript.moveCursor(QTextCursor.End)
 
     def _start(self, args):
         if not self.executable:
-            self.output.append("Freefall CLI not found. Install the official Windows build and make its CLI available on PATH.")
+            self._append("Freefall CLI was not found. Install the official Windows MSI or Python CLI.\\n")
             return
         if self.process.state() != QProcess.NotRunning:
-            self.output.append("A Freefall command is already running.")
+            self._append("A Freefall request is already running.\\n")
             return
-        self.run.setEnabled(False)
+        self.send.setEnabled(False)
         self.doctor.setEnabled(False)
         self.stop.setEnabled(True)
-        self.approve.setEnabled(args[:1] == ["run"])
+        self.approve.setEnabled(False)
         env = QProcessEnvironment.systemEnvironment()
         env.insert("PYTHONUNBUFFERED", "1")
         self.process.setProcessEnvironment(env)
-        self.output.append("\n> freefall " + " ".join(args))
+        self._append("\\n")
         self.process.start(self.executable, args)
 
     def run_doctor(self):
-        self._start(build_doctor_args())
+        self._append("EDITH  ·  Checking Freefall readiness\\n")
+        self._start(build_doctor_args(self.executable))
 
-    def run_task(self):
+    def send_prompt(self):
+        text = self.prompt.text().strip()
         try:
-            args = build_task_args(self.prompt.text(), self.provider.currentText())
+            args = build_task_args(text, executable=self.executable)
         except ValueError as exc:
-            self.output.append(str(exc))
+            self._append(f"EDITH  ·  {exc}\\n")
             return
         self.prompt.clear()
+        self._append(f"YOU  ·  {text}\\n\\nFREEFALL  ·  ")
         self._start(args)
 
     def _read_stdout(self):
         chunk = bytes(self.process.readAllStandardOutput()).decode("utf-8", errors="replace")
         if chunk:
-            self.output.moveCursor(QTextCursor.End)
-            self.output.insertPlainText(chunk)
-            lower = chunk.lower()
-            if ("consent" in lower or "share" in lower or "service" in lower) and "enter" in lower:
+            self._append(chunk)
+            lower = chunk.casefold()
+            if ("consent" in lower or "share" in lower or "press enter" in lower
+                    or "hit enter" in lower):
                 self.approve.setEnabled(True)
 
     def _read_stderr(self):
         chunk = bytes(self.process.readAllStandardError()).decode("utf-8", errors="replace")
         if chunk:
-            self.output.append(chunk.rstrip())
+            self._append("\\n" + chunk)
 
     def approve_consent(self):
         if self.process.state() == QProcess.Running:
-            self.process.write(b"\n")
+            self.process.write(b"\\n")
             self.approve.setEnabled(False)
 
     def stop_process(self):
@@ -143,14 +133,16 @@ class FreefallPanel(QWidget):
     def _finished(self, code, _status):
         self._read_stdout()
         self._read_stderr()
-        self.run.setEnabled(bool(self.executable))
+        self._append(f"\\n\\nEDITH  ·  Freefall finished (exit {code})\\n")
+        self.send.setEnabled(bool(self.executable))
         self.doctor.setEnabled(bool(self.executable))
         self.stop.setEnabled(False)
         self.approve.setEnabled(False)
-        self.status.setText("FREEFALL AVAILABLE" if code == 0 else f"COMMAND FINISHED · EXIT {code}")
+        self.status.setText("CLI AVAILABLE" if code == 0 else f"LAST TASK EXITED {code}")
 
     def _error(self, _error):
-        self.output.append("Could not start Freefall. Check its installation and PATH.")
-        self.run.setEnabled(bool(self.executable))
+        self._append("\\nEDITH  ·  Could not start Freefall. Check its installation and PATH.\\n")
+        self.send.setEnabled(bool(self.executable))
         self.doctor.setEnabled(bool(self.executable))
         self.stop.setEnabled(False)
+        self.status.setText("FREEFALL START ERROR")
