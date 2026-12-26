@@ -75,10 +75,10 @@ class FreefallPanel(QWidget):
 
     def _start(self, args):
         if not self.executable:
-            self._append("Freefall CLI was not found. Install the official Windows MSI or Python CLI.\\n")
+            self._append("Freefall CLI was not found. Install the official Windows MSI or Python CLI.\n")
             return
         if self.process.state() != QProcess.NotRunning:
-            self._append("A Freefall request is already running.\\n")
+            self._append("A Freefall request is already running.\n")
             return
         self.send.setEnabled(False)
         self.doctor.setEnabled(False)
@@ -87,11 +87,11 @@ class FreefallPanel(QWidget):
         env = QProcessEnvironment.systemEnvironment()
         env.insert("PYTHONUNBUFFERED", "1")
         self.process.setProcessEnvironment(env)
-        self._append("\\n")
+        self._append("\n")
         self.process.start(self.executable, args)
 
     def run_doctor(self):
-        self._append("EDITH  ·  Checking Freefall readiness\\n")
+        self._append("EDITH  ·  Checking Freefall readiness\n")
         self._start(build_doctor_args(self.executable))
 
     def send_prompt(self):
@@ -99,10 +99,10 @@ class FreefallPanel(QWidget):
         try:
             args = build_task_args(text, executable=self.executable)
         except ValueError as exc:
-            self._append(f"EDITH  ·  {exc}\\n")
+            self._append(f"EDITH  ·  {exc}\n")
             return
         self.prompt.clear()
-        self._append(f"YOU  ·  {text}\\n\\nFREEFALL  ·  ")
+        self._append(f"YOU  ·  {text}\n\nFREEFALL  ·  ")
         self._start(args)
 
     def _read_stdout(self):
@@ -117,11 +117,11 @@ class FreefallPanel(QWidget):
     def _read_stderr(self):
         chunk = bytes(self.process.readAllStandardError()).decode("utf-8", errors="replace")
         if chunk:
-            self._append("\\n" + chunk)
+            self._append("\n" + chunk)
 
     def approve_consent(self):
         if self.process.state() == QProcess.Running:
-            self.process.write(b"\\n")
+            self.process.write(b"\n")
             self.approve.setEnabled(False)
 
     def stop_process(self):
@@ -133,7 +133,7 @@ class FreefallPanel(QWidget):
     def _finished(self, code, _status):
         self._read_stdout()
         self._read_stderr()
-        self._append(f"\\n\\nEDITH  ·  Freefall finished (exit {code})\\n")
+        self._append(f"\n\nEDITH  ·  Freefall finished (exit {code})\n")
         self.send.setEnabled(bool(self.executable))
         self.doctor.setEnabled(bool(self.executable))
         self.stop.setEnabled(False)
@@ -141,7 +141,7 @@ class FreefallPanel(QWidget):
         self.status.setText("CLI AVAILABLE" if code == 0 else f"LAST TASK EXITED {code}")
 
     def _error(self, _error):
-        self._append("\\nEDITH  ·  Could not start Freefall. Check its installation and PATH.\\n")
+        self._append("\nEDITH  ·  Could not start Freefall. Check its installation and PATH.\n")
         self.send.setEnabled(bool(self.executable))
         self.doctor.setEnabled(bool(self.executable))
         self.stop.setEnabled(False)
