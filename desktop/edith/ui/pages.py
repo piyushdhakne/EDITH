@@ -52,6 +52,21 @@ class Dashboard(Page):
         hero.box.addLayout(hero_row)
         self.box.addWidget(hero)
 
+        self.box.addWidget(label("PC STATUS  ·  LIVE LOCAL TELEMETRY", "eyebrow"))
+        pc_grid = QGridLayout()
+        pc_grid.setHorizontalSpacing(12)
+        pc_grid.setVerticalSpacing(12)
+        self.pc_cards = {}
+        for i, heading in enumerate(("CPU", "MEMORY", "GPU", "STORAGE")):
+            card = ValueCard(heading)
+            pc_grid.addWidget(card, 0, i)
+            self.pc_cards[heading] = card
+        self.pc_hint = label("Collecting system metrics…", "muted")
+        pc_wrap = Card("WINDOWS DESKTOP", "Metrics are sampled directly from this PC.")
+        pc_wrap.box.addLayout(pc_grid)
+        pc_wrap.box.addWidget(self.pc_hint)
+        self.box.addWidget(pc_wrap)
+
         self.box.addWidget(label("DEVICE TELEMETRY", "eyebrow"))
         grid = QGridLayout()
         grid.setHorizontalSpacing(12)
@@ -68,6 +83,25 @@ class Dashboard(Page):
         self.recent.setMinimumHeight(170)
         recent.box.addWidget(self.recent)
         self.box.addWidget(recent, 1)
+
+    def set_system_snapshot(self, snapshot):
+        self.pc_cards["CPU"].value.setText(
+            f"{snapshot.cpu_percent:.0f}%" if snapshot.cpu_percent is not None else "Unavailable")
+        if snapshot.memory_percent is not None:
+            self.pc_cards["MEMORY"].value.setText(
+                f"{snapshot.memory_percent:.0f}%  ·  {snapshot.memory_used_gb:.1f}/{snapshot.memory_total_gb:.1f} GB")
+        else:
+            self.pc_cards["MEMORY"].value.setText("Unavailable")
+        gpu = snapshot.gpu_name or "GPU telemetry unavailable"
+        if snapshot.gpu_percent is not None:
+            gpu += f"  ·  {snapshot.gpu_percent:.0f}%"
+        self.pc_cards["GPU"].value.setText(gpu)
+        self.pc_cards["STORAGE"].value.setText(
+            f"{snapshot.disk_free_gb:.1f} GB free  ·  {snapshot.disk_percent:.0f}% used"
+            if snapshot.disk_free_gb is not None else "Unavailable")
+        hours = int(snapshot.uptime_seconds // 3600)
+        self.pc_hint.setText(
+            f"System uptime  ·  {hours // 24}d {hours % 24}h  ·  Updated {datetime.fromtimestamp(snapshot.sampled_at).strftime('%H:%M:%S')}")
 
     def refresh(self, state):
         self.reactor.set_online(state.connected)
