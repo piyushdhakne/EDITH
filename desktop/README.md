@@ -39,3 +39,18 @@ installer. A Windows build artifact is also produced by the
 
 The app stores its database and log under `%LOCALAPPDATA%\EDITH`. GitHub is
 only used to develop and distribute builds; the installed app does not need it.
+
+## Freefall assistant integration
+
+The Overview dashboard and AI Engines page include a Freefall control panel. EDITH
+detects the official `freefall` CLI on PATH, can run `freefall doctor`, and can
+submit text tasks using explicit `--dry-run` mode. An optional
+`vendor:model` provider can be supplied (for example, an Ollama model).
+
+EDITH never adds Freefall's `--live` flag and never auto-accepts its screen/data
+sharing prompt. If Freefall asks for consent, review its displayed provider and
+sharing information before using the panel's approval control. The Windows
+Freefall client is preview software; real-device behaviour still needs testing.
+
+Freefall's official project and Windows support notes:
+https://github.com/walidboulanouar/freefall
