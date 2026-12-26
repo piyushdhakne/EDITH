@@ -96,7 +96,7 @@ class FreefallPanel(QWidget):
         self.run.setEnabled(False)
         self.doctor.setEnabled(False)
         self.stop.setEnabled(True)
-        self.approve.setEnabled(False)
+        self.approve.setEnabled(args[:1] == ["run"])
         env = QProcessEnvironment.systemEnvironment()
         env.insert("PYTHONUNBUFFERED", "1")
         self.process.setProcessEnvironment(env)
