@@ -1,0 +1,39 @@
+name: Windows desktop build
+on:
+  workflow_dispatch:
+  push:
+    branches: [edith-runtime-foundation]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/build-windows.yml"
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run strict tests
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m tools.ci_report --strict
+      - name: Build EDITH executable
+        run: python -m PyInstaller --noconfirm --clean --windowed --onedir --name EDITH --paths . --collect-all PySide6 --collect-submodules fastapi --collect-submodules uvicorn --collect-submodules websockets run.py
+      - name: Include desktop instructions
+        run: Copy-Item README.md dist\EDITH\README.txt -Force
+      - uses: actions/upload-artifact@v6
+        with:
+          name: EDITH-Windows-portable
+          path: desktop/dist/EDITH/
+          if-no-files-found: error
+          retention-days: 14
