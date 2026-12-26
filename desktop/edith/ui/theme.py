@@ -15,6 +15,12 @@ QLabel, QCheckBox {{ background:transparent; }}
 #nav::item {{ color:#9CB3C8; padding:13px 12px; margin:3px 0; border-radius:7px; border-left:3px solid transparent; }}
 #nav::item:selected {{ background:#102B42; color:{CYAN}; border-left:3px solid {CYAN}; }}
 #nav::item:hover:!selected {{ background:#0C1D2D; color:{TEXT}; }}
+#topbar {{ background:#081321; border-bottom:1px solid {LINE}; }}
+#topbarSection {{ color:{CYAN}; font-size:10px; font-weight:700; letter-spacing:2px; }}
+#topbarClock {{ color:#B8D6EA; font-family:'Bahnschrift'; font-size:12px; }}
+#localBadge {{ color:{GREEN}; font-size:10px; font-weight:700; letter-spacing:1px; padding:7px 10px; border:1px solid #1C554D; border-radius:7px; }}
+#moduleSearch {{ background:#0B1A2A; border:1px solid {LINE}; border-radius:7px; padding:9px 12px; color:{TEXT}; selection-background-color:{BLUE}; }}
+#moduleSearch:focus {{ border-color:{CYAN}; }}
 #pageTitle {{ font-family:'Bahnschrift'; font-size:27px; font-weight:600; }}
 #pageSubtitle {{ color:{MUTED}; font-size:12px; }}
 #eyebrow {{ color:{CYAN}; font-size:10px; font-weight:700; letter-spacing:2px; }}
