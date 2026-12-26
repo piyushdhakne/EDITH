@@ -68,6 +68,9 @@ class Dashboard(Page):
         pc_wrap.box.addWidget(self.pc_hint)
         self.box.addWidget(pc_wrap)
 
+        self.freefall_panel = FreefallPanel()
+        self.box.addWidget(self.freefall_panel)
+
         self.box.addWidget(label("DEVICE TELEMETRY", "eyebrow"))
         grid = QGridLayout()
         grid.setHorizontalSpacing(12)
