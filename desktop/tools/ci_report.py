@@ -18,7 +18,7 @@ class Result(unittest.TextTestResult):
 suite = unittest.defaultTestLoader.discover("tests", top_level_dir=".")
 result = unittest.TextTestRunner(resultclass=Result, verbosity=2).run(suite)
 bad = result.failures + result.errors
-EXPECTED = 17
+EXPECTED = 19
 REQUIRED = ("test_run_py_launches_and_serves", "test_simulator_to_dashboard")
 problems = []
 if result.testsRun < EXPECTED:
