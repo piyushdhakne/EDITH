@@ -42,15 +42,18 @@ only used to develop and distribute builds; the installed app does not need it.
 
 ## Freefall assistant integration
 
-The Overview dashboard and AI Engines page include a Freefall control panel. EDITH
-detects the official `freefall` CLI on PATH, can run `freefall doctor`, and can
-submit text tasks using explicit `--dry-run` mode. An optional
-`vendor:model` provider can be supplied (for example, an Ollama model).
+The Overview dashboard embeds the Freefall chat panel. EDITH detects the official
+`freefall-windows` preview client first, then the Python `freefall` CLI. For the
+Windows MSI client, EDITH submits `freefall-windows --text "<request>"`; Freefall
+defaults to Dry-run unless its explicit `--live` flag is supplied. The Python CLI
+uses `freefall run --dry-run --text "<request>"` and can accept a
+`vendor:model` provider.
 
-EDITH never adds Freefall's `--live` flag and never auto-accepts its screen/data
-sharing prompt. If Freefall asks for consent, review its displayed provider and
-sharing information before using the panel's approval control. The Windows
-Freefall client is preview software; real-device behaviour still needs testing.
+The Freefall Windows brain must be installed and configured with Freefall's own
+first-run setup. EDITH does not fabricate a connected state or silently configure
+a model. The user must review and explicitly approve Freefall's provider/data
+sharing prompt when it appears. EDITH never adds `--live` or auto-accepts consent.
+The Windows client is preview software and requires real-device testing.
 
 Freefall's official project and Windows support notes:
 https://github.com/walidboulanouar/freefall
