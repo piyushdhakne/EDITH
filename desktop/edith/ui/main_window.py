@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QMainWindow, QScrollArea, QStackedWidget,
                                QVBoxLayout, QWidget)
 
+from edith.core.system_monitor import SystemMonitor
 from edith.server.ingest import Ingestor
 from edith.ui import pages
 
@@ -22,6 +23,7 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(1100, 720)
         self.db = db
         self.ingestor = Ingestor(db, self.refresh)
+        self.system_monitor = SystemMonitor()
 
         screens = [
             pages.Dashboard(db),
@@ -128,6 +130,10 @@ class MainWindow(QMainWindow):
         self.clock_timer.timeout.connect(self.update_clock)
         self.clock_timer.start(1000)
         self.refresh()
+        self.sample_system()
+        self.system_timer = QTimer(self)
+        self.system_timer.timeout.connect(self.sample_system)
+        self.system_timer.start(2000)
 
         self.purge_timer = QTimer(self)
         self.purge_timer.timeout.connect(self.purge)
@@ -159,3 +165,11 @@ class MainWindow(QMainWindow):
     def refresh(self):
         for page in self.pages:
             page.refresh(self.ingestor.state)
+
+    def sample_system(self):
+        try:
+            snapshot = self.system_monitor.sample()
+            self.pages[0].set_system_snapshot(snapshot)
+        except Exception:
+            # Telemetry is non-critical: a failed sample must not crash the desktop UI.
+            self.pages[0].pc_hint.setText("System telemetry temporarily unavailable.")
