@@ -88,8 +88,10 @@ class MainWindow(QMainWindow):
         top_layout.setContentsMargins(26, 13, 26, 13)
         top_layout.setSpacing(16)
 
-        self.section_label = QLabel("DASHBOARD")
+        self.section_label = QLabel("INTELLIGENCE  •  CONTROL  •  INTEGRATION")
         self.section_label.setObjectName("topbarSection")
+        top_layout.addStretch(1)
+        self.section_label.setAlignment(Qt.AlignCenter)
         top_layout.addWidget(self.section_label)
         top_layout.addStretch(1)
 
@@ -99,7 +101,7 @@ class MainWindow(QMainWindow):
         self.module_search.setClearButtonEnabled(True)
         self.module_search.setFixedWidth(270)
         self.module_search.returnPressed.connect(self.jump_to_module)
-        top_layout.addWidget(self.module_search)
+        self.module_search.setVisible(False)
 
         self.clock = QLabel()
         self.clock.setObjectName("topbarClock")
@@ -107,7 +109,7 @@ class MainWindow(QMainWindow):
         self.clock.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         top_layout.addWidget(self.clock)
 
-        local_badge = QLabel("●  LOCAL DESKTOP")
+        local_badge = QLabel("●  LOCAL DESKTOP  |  PRIVATE")
         local_badge.setObjectName("localBadge")
         top_layout.addWidget(local_badge)
 
@@ -158,7 +160,7 @@ class MainWindow(QMainWindow):
     def stack_index(self, index):
         if 0 <= index < self.stack.count():
             self.stack.setCurrentIndex(index)
-            self.section_label.setText(self.PAGE_NAMES[index].upper())
+            self.section_label.setToolTip(self.PAGE_NAMES[index])
 
     def purge(self):
         self.db.purge()
