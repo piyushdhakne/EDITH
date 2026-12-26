@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (QCheckBox, QGridLayout, QHBoxLayout, QMessageBox,
                                QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
 from edith.core.state import show
+from edith.ui.freefall_panel import FreefallPanel
 from edith.ui.widgets import Card, EventList, Reactor, ValueCard, label
 
 
@@ -272,3 +273,9 @@ class Privacy(Page):
         if answer == QMessageBox.Yes:
             self.db.clear_events()
             self.on_cleared()
+
+
+class AIEngines(Page):
+    def __init__(self):
+        super().__init__("AI engines", "FREEFALL INTEGRATION  ·  LOCAL-FIRST ENGINE CONTROL")
+        self.box.addWidget(FreefallPanel(), 1)
