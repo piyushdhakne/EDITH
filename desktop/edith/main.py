@@ -21,8 +21,8 @@ def main() -> int:
     base.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.INFO, filename=base / "edith.log",
                         format="%(asctime)s %(name)s %(levelname)s %(message)s")
-    # edith_dev.db keeps simulated data away from future real data.
-    db = Database(base / "edith_dev.db")
+    # Persist the owner's actual EDITH data under the standard local app-data folder.
+    db = Database(base / "edith.db")
     db.purge()
     db.add_event("system", "EDITH Desktop started")
     window = MainWindow(db)
