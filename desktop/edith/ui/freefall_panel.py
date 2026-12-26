@@ -4,7 +4,7 @@ from PySide6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                QTextEdit, QVBoxLayout, QWidget)
 
 from edith.ai.freefall import (build_doctor_args, build_task_args,
-                                find_freefall_executable)
+                                find_freefall_executable, is_windows_preview_client)
 from edith.ui.widgets import Card, label
 
 
@@ -30,7 +30,7 @@ class FreefallPanel(QWidget):
         self.status = QLabel("CLI AVAILABLE" if self.executable else "FREEFALL NOT INSTALLED")
         self.status.setObjectName("statusOnline" if self.executable else "statusOffline")
         heading.addWidget(self.status)
-        self.doctor = QPushButton("Readiness")
+        self.doctor = QPushButton("CLI help" if is_windows_preview_client(self.executable) else "Readiness")
         self.doctor.setEnabled(bool(self.executable))
         self.doctor.clicked.connect(self.run_doctor)
         heading.addWidget(self.doctor)
