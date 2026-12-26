@@ -28,9 +28,9 @@ class MainWindow(QMainWindow):
             pages.Events(db, "Activity timeline", None, "No activity yet."),
             pages.Events(db, "Notifications", "notification",
                          "No notifications yet. Phone notification sync is a later module."),
-            pages.Info("App usage", "Usage charts and per-app history will appear here after Android activity sync is implemented."),
+            pages.AppUsage(),
             pages.Device(),
-            pages.Info("Phone connection", "Pair your personal Android phone with a simple local setup. The connection screen is being built next.", "Pair my phone"),
+            pages.Connection(),
             pages.Privacy(db, lambda: self.ingestor.reset(),
                           lambda: self.ingestor.apply_permissions()),
         ]
