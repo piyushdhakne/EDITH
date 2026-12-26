@@ -1,4 +1,5 @@
 from PySide6.QtCore import QProcess, QProcessEnvironment
+from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (
     QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QTextEdit, QVBoxLayout, QWidget
 )
@@ -117,7 +118,7 @@ class FreefallPanel(QWidget):
     def _read_stdout(self):
         chunk = bytes(self.process.readAllStandardOutput()).decode("utf-8", errors="replace")
         if chunk:
-            self.output.moveCursor(self.output.textCursor().End)
+            self.output.moveCursor(QTextCursor.End)
             self.output.insertPlainText(chunk)
             lower = chunk.lower()
             if ("consent" in lower or "share" in lower or "service" in lower) and "enter" in lower:
