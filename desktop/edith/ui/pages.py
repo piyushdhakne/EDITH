@@ -35,7 +35,6 @@ class Dashboard(Page):
     def __init__(self, db):
         super().__init__("Command centre", "YOUR DEVICES. YOUR DATA. ONE PLACE.")
         self.db = db
-
         hero = Card("EDITH SYSTEM CORE", "Live connection status and latest phone sync")
         hero_row = QHBoxLayout()
         self.reactor = Reactor()
@@ -123,6 +122,67 @@ class Device(Page):
         for card, field in self.cards:
             suffix = "%" if field == "battery_percent" else ""
             card.value.setText(show(getattr(state, field), suffix))
+
+
+class AppUsage(Page):
+    def __init__(self):
+        super().__init__("App usage", "YOUR PHONE ACTIVITY, SUMMARISED ON YOUR DESKTOP")
+        grid = QGridLayout()
+        self.cards = []
+        for i, title in enumerate(("SCREEN TIME", "MOST USED APP", "APPS TRACKED")):
+            card = ValueCard(title)
+            card.value.setText("Not available")
+            grid.addWidget(card, 0, i)
+            self.cards.append(card)
+        self.box.addLayout(grid)
+        note = Card("USAGE ANALYTICS MODULE",
+                    "This section will show daily app activity, time trends and per-app history after EDITH Connect is implemented.")
+        note.box.addWidget(label("No usage data is being collected in this build.", "pageSubtitle"))
+        self.box.addWidget(note)
+        self.box.addStretch()
+
+
+class Connection(Page):
+    def __init__(self):
+        super().__init__("Phone connection", "A SIMPLE LOCAL LINK BETWEEN YOUR ANDROID PHONE AND EDITH")
+        row = QHBoxLayout()
+        row.setSpacing(14)
+
+        pairing = Card("PAIR YOUR PHONE", "One-time local pairing · No cloud account")
+        pairing.setMinimumWidth(340)
+        pairing.setMinimumHeight(290)
+        pairing_frame = Card("PAIRING CODE NOT YET AVAILABLE")
+        pairing_frame.box.addWidget(label(
+            "The QR / one-time code will appear here when the pairing service is connected.",
+            "pageSubtitle"))
+        pairing_frame.box.addStretch()
+        pairing.box.addWidget(pairing_frame, 1)
+        self.pair_button = QPushButton("Generate pairing code")
+        self.pair_button.setEnabled(False)
+        pairing.box.addWidget(self.pair_button)
+        row.addWidget(pairing, 1)
+
+        details = QVBoxLayout()
+        details.setSpacing(12)
+        for heading, description in (
+            ("01  ·  OPEN EDITH CONNECT", "Install the companion app on your personal Android phone."),
+            ("02  ·  SCAN OR ENTER CODE", "Pair once using the local code shown by the desktop."),
+            ("03  ·  CHOOSE PERMISSIONS", "Select which device information EDITH is allowed to receive."),
+        ):
+            step = Card(heading)
+            step.box.addWidget(label(description, "pageSubtitle"))
+            details.addWidget(step)
+        details.addStretch()
+        row.addLayout(details, 1)
+        self.box.addLayout(row)
+
+        status = Card("CONNECTION STATUS", "Current build state")
+        status.box.addWidget(label("PAIRING SERVICE  ·  NOT CONNECTED", "statusOffline"))
+        status.box.addWidget(label(
+            "The desktop remains local-only. No network pairing or phone data transfer is enabled yet.",
+            "muted"))
+        self.box.addWidget(status)
+        self.box.addStretch()
 
 
 class Info(Page):
