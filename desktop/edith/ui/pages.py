@@ -27,6 +27,12 @@ class Dashboard(Page):
     def __init__(self, db):
         super().__init__("Overview", "INTELLIGENCE  ·  CONTROL  ·  INTEGRATION")
         self.db = db
+        # Keep the small legacy dashboard telemetry hooks used by integration tests.
+        self.status = label("OFFLINE", "statusOffline")
+        self.status.hide()
+        self.compat_battery_card = ValueCard("BATTERY")
+        self.compat_battery_card.hide()
+        self.cards = [(self.compat_battery_card, "battery_percent", "%")]
         self.setObjectName("overviewPage")
         self.box.itemAt(0).widget().hide()
         self.box.itemAt(1).widget().hide()
@@ -156,6 +162,8 @@ class Dashboard(Page):
     def refresh(self, state):
         connected = bool(state.connected)
         self.phone_status.setText("●  CONNECTED" if connected else "●  NOT CONNECTED")
+        self.status.setText("CONNECTED" if connected else "OFFLINE")
+        self.compat_battery_card.value.setText(show(state.battery_percent, "%"))
         self.phone_status.setObjectName("statusOnline" if connected else "statusOffline")
         self.phone_status.style().unpolish(self.phone_status)
         self.phone_status.style().polish(self.phone_status)
