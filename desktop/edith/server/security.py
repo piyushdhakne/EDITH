@@ -1,6 +1,9 @@
 """Per-device credentials and one-time local pairing codes.
 
-Transport must be HTTPS before this manager is exposed on a LAN.
+All methods that touch the database must run on the database-owning thread.
+Do not call this manager directly from Uvicorn's event-loop thread.
+Transport must remain loopback-only until TLS, pairing routes and revocation
+are integrated and tested.
 """
 import hashlib
 import hmac
@@ -14,6 +17,9 @@ class PairingError(ValueError):
 
 
 class DeviceAuthManager:
+    # 31 symbols, 10 characters: approximately 49.5 bits of entropy.
+    _CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+
     def __init__(self, db, code_ttl=300, max_attempts=5):
         self.db = db
         self.code_ttl = code_ttl
@@ -25,19 +31,22 @@ class DeviceAuthManager:
 
     @staticmethod
     def _digest(value):
+        # Device tokens are 256-bit random secrets, not human passwords.
+        # SHA-256 is appropriate here; a slow password KDF is unnecessary.
         return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
     def begin_pairing(self, now=None):
-        """Create an eight-digit, single-use code valid for five minutes."""
+        """Create a ten-character, single-use code valid for five minutes."""
         with self._lock:
-            code = f"{secrets.randbelow(100_000_000):08d}"
+            code = "".join(secrets.choice(self._CODE_ALPHABET) for _ in range(10))
             self._pair_hash = self._digest(code)
             self._pair_expires = (time.time() if now is None else now) + self.code_ttl
             self._pair_attempts = 0
             return code
 
     def pair(self, code, device_id, name, now=None):
-        if (not isinstance(code, str) or len(code) != 8 or not code.isdigit()
+        if (not isinstance(code, str) or len(code) != 10
+                or any(ch not in self._CODE_ALPHABET for ch in code)
                 or not isinstance(device_id, str) or not 1 <= len(device_id) <= 100
                 or not isinstance(name, str) or not 1 <= len(name) <= 100):
             raise PairingError("invalid pairing request")
@@ -53,9 +62,13 @@ class DeviceAuthManager:
                     self._pair_hash = None
                     raise PairingError("too many pairing attempts")
                 raise PairingError("incorrect pairing code")
+            devices = self.db.get("device_credentials", {})
+            # A device ID is an identity, not an upsert key. Re-pairing must
+            # use an explicit revoke/remove flow rather than replace a token.
+            if device_id in devices:
+                raise PairingError("device already paired; revoke/remove it first")
             self._pair_hash = None
             token = secrets.token_urlsafe(32)
-            devices = self.db.get("device_credentials", {})
             devices[device_id] = {
                 "token_hash": self._digest(token),
                 "name": name,
@@ -76,13 +89,15 @@ class DeviceAuthManager:
         for device_id, record in devices.items():
             stored = record.get("token_hash", "")
             if hmac.compare_digest(candidate, stored):
-                return (not record.get("revoked", False)), device_id
+                if record.get("revoked", False):
+                    return False, None
+                return True, device_id
         return False, None
 
     def revoke(self, device_id):
         devices = self.db.get("device_credentials", {})
         record = devices.get(device_id)
-        if not record:
+        if not record or record.get("revoked", False):
             return False
         record["revoked"] = True
         devices[device_id] = record
