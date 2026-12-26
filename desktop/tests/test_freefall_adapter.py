@@ -10,7 +10,8 @@ from edith.ai.freefall import (
 
 class FreefallAdapterTests(unittest.TestCase):
     def test_doctor_command_is_readiness_check(self):
-        self.assertEqual(build_doctor_args(), ["doctor"])\n        self.assertEqual(build_doctor_args("C:/Freefall/freefall-windows.exe"), ["--help"])
+        self.assertEqual(build_doctor_args(), ["doctor"])
+        self.assertEqual(build_doctor_args("C:/Freefall/freefall-windows.exe"), ["--help"])
 
     def test_task_defaults_to_dry_run(self):
         args = build_task_args("Summarize the open windows")
@@ -42,7 +43,7 @@ class FreefallAdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_task_args("hello", "ollama:some model")
 
-    @patch("edith.ai.freefall.shutil.which", side_effect=[None, "/tools/freefall.exe"])
+    @patch("edith.ai.freefall.shutil.which", side_effect=[None, None, None, "/tools/freefall.exe"])
     def test_executable_discovery(self, _which):
         self.assertEqual(Path(find_freefall_executable()), Path("/tools/freefall.exe"))
 
