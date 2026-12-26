@@ -5,7 +5,8 @@ from PySide6.QtWidgets import (QCheckBox, QGridLayout, QHBoxLayout, QMessageBox,
                                QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
 from edith.core.state import show
-from edith.ai.freefall import is_windows_preview_client\nfrom edith.ui.freefall_panel import FreefallPanel
+from edith.ai.freefall import is_windows_preview_client
+from edith.ui.freefall_panel import FreefallPanel
 from edith.ui.widgets import Card, EventList, Reactor, ValueCard, label
 
 
