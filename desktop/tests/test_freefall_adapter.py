@@ -29,6 +29,27 @@ class FreefallAdapterTests(unittest.TestCase):
             build_task_args("Hello", "ollama:qwen2.5vl:7b",
                             executable="C:/Freefall/freefall-windows.exe")
 
+    def test_background_control_is_scoped_to_named_app_and_explicitly_confirmed(self):
+        executable = "C:/Freefall/freefall-windows.exe"
+        with self.assertRaises(ValueError):
+            build_task_args("Open settings", executable=executable,
+                            mode="background", private_app="notepad.exe")
+        args = build_task_args(
+            "Open settings", executable=executable, mode="background",
+            private_app="notepad.exe", allow_background=True)
+        self.assertEqual(args, [
+            "--text", "Open settings", "--mode", "background",
+            "--private", "notepad.exe",
+        ])
+        self.assertNotIn("--live", args)
+
+    def test_guide_mode_never_enables_actions(self):
+        args = build_task_args(
+            "Point out the save button",
+            executable="C:/Freefall/freefall-windows.exe", mode="guide")
+        self.assertEqual(args, ["--text", "Point out the save button", "--mode", "guide"])
+        self.assertNotIn("--live", args)
+
     def test_provider_is_passed_as_one_value(self):
         args = build_task_args("Explain this screen", "ollama:qwen2.5vl:7b")
         self.assertEqual(args[-2:], ["--provider", "ollama:qwen2.5vl:7b"])
