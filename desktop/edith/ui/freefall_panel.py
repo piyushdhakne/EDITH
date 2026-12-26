@@ -1,6 +1,6 @@
 from PySide6.QtCore import QProcess, QProcessEnvironment, Qt
 from PySide6.QtGui import QTextCursor
-from PySide6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QPushButton,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                QTextEdit, QVBoxLayout, QWidget)
 
 from edith.ai.freefall import (build_doctor_args, build_task_args,
@@ -44,6 +44,24 @@ class FreefallPanel(QWidget):
             "Freefall conversation appears here. Configure and start the official Freefall brain first.")
         root.addWidget(self.transcript, 1)
 
+        self.mode_row = QHBoxLayout()
+        self.mode = QComboBox()
+        self.mode.addItem("Dry-run  ·  preview only", "dry-run")
+        self.mode.addItem("Guide  ·  point and explain", "guide")
+        self.mode.addItem("Background  ·  control one app", "background")
+        self.mode.setVisible(is_windows_preview_client(self.executable))
+        self.mode.currentIndexChanged.connect(self._mode_changed)
+        self.mode_row.addWidget(QLabel("MODE"))
+        self.mode_row.addWidget(self.mode)
+        self.target_app = QLineEdit()
+        self.target_app.setPlaceholderText("Target app executable (e.g. notepad.exe)")
+        self.target_app.setVisible(False)
+        self.mode_row.addWidget(self.target_app, 1)
+        self.background_confirm = QCheckBox("Allow actions only in this app")
+        self.background_confirm.setVisible(False)
+        self.mode_row.addWidget(self.background_confirm)
+        root.addLayout(self.mode_row)
+
         composer = QHBoxLayout()
         composer.setSpacing(8)
         self.prompt = QLineEdit()
@@ -65,8 +83,13 @@ class FreefallPanel(QWidget):
         composer.addWidget(self.stop)
         root.addLayout(composer)
         root.addWidget(label(
-            "Dry-run by default · Freefall controls its own model, permissions and safety prompts.",
+            "Dry-run is the default. Background mode is app-scoped and requires explicit approval; Freefall's own safety prompts remain active.",
             "muted"))
+
+    def _mode_changed(self, _index):
+        background = self.mode.currentData() == "background"
+        self.target_app.setVisible(background)
+        self.background_confirm.setVisible(background)
 
     def _append(self, text):
         self.transcript.moveCursor(QTextCursor.End)
@@ -97,7 +120,11 @@ class FreefallPanel(QWidget):
     def send_prompt(self):
         text = self.prompt.text().strip()
         try:
-            args = build_task_args(text, executable=self.executable)
+            mode = self.mode.currentData() if is_windows_preview_client(self.executable) else "dry-run"
+            args = build_task_args(
+                text, executable=self.executable, mode=mode,
+                private_app=self.target_app.text(),
+                allow_background=self.background_confirm.isChecked())
         except ValueError as exc:
             self._append(f"EDITH  ·  {exc}\n")
             return
