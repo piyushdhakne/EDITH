@@ -1,0 +1,35 @@
+name: tests
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025  # x64 Windows Server, not Windows 11
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        shell: bash
+        run: |
+          python -m pip install -r requirements.txt 2>&1 | tee install_log.txt
+          python -m pip check
+      - name: Run all tests
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONUNBUFFERED: "1"
+        run: python -m tools.ci_report --strict 2>&1 | tee test_log.txt
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ci-report
+          path: |
+            desktop/ci_report.md
+            desktop/test_log.txt
+            desktop/install_log.txt
