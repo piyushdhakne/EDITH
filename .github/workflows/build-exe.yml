@@ -1,5 +1,12 @@
 name: build-exe
-on: [workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - stage-3-secure-pairing
+    paths:
+      - "desktop/**"
+      - ".github/workflows/build-exe.yml"
 permissions:
   contents: read
 jobs:
