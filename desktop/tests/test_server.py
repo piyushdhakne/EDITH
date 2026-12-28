@@ -33,6 +33,20 @@ class ServerTests(unittest.TestCase):
                 self.assertTrue(ing.state.connected)
         self.assertFalse(ing.state.connected)
 
+    def test_heartbeat_refreshes_paired_device_last_seen(self):
+        db = Database(":memory:")
+        db.set("allow_device_status", True)
+        ing = Ingestor(db)
+        hello = {"data": {"device_id": "phone-1", "name": "My phone", "simulated": False}}
+        self.assertEqual(ing.handle("hello", "session-1", hello), "ok")
+        first_seen = db.get("devices")["phone-1"]["last_seen"]
+        status = {"id": "status-1", "seq": 1, "data": {"battery_percent": 72}}
+        self.assertEqual(ing.handle("status", "session-1", status), "ok")
+        device = db.get("devices")["phone-1"]
+        self.assertGreaterEqual(device["last_seen"], first_seen)
+        self.assertEqual(ing.state.battery_percent, 72)
+        db.close()
+
     def test_silent_device_times_out(self):
         from fastapi.testclient import TestClient
         from edith.server.app import create_app

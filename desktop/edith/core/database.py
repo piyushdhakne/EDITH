@@ -17,6 +17,10 @@ class Database:
                 "ts REAL NOT NULL, kind TEXT, title TEXT, detail TEXT)")
             self.conn.execute(
                 "CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT)")
+            self.conn.execute(
+                "CREATE TABLE IF NOT EXISTS freefall_tasks("
+                "id TEXT PRIMARY KEY, created_at REAL NOT NULL, updated_at REAL NOT NULL, "
+                "task TEXT NOT NULL, mode TEXT NOT NULL, status TEXT NOT NULL, exit_code INTEGER)")
 
     def add_event(self, kind, title, detail="", ts=None, event_id=None) -> bool:
         """Returns False if this event id was already stored."""
@@ -35,6 +39,29 @@ class Database:
         return self.conn.execute(
             sql + " ORDER BY ts DESC LIMIT ?", (*args, limit)).fetchall()
 
+    def start_freefall_task(self, task, mode):
+        """Persist a task request and return its stable local identifier."""
+        task_id = uuid.uuid4().hex
+        now = time.time()
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO freefall_tasks VALUES(?,?,?,?,?,?,NULL)",
+                (task_id, now, now, task, mode, "running"))
+        return task_id
+
+    def finish_freefall_task(self, task_id, status, exit_code=None):
+        if status not in {"completed", "failed", "stopped"}:
+            raise ValueError("Unsupported Freefall task status.")
+        with self.conn:
+            self.conn.execute(
+                "UPDATE freefall_tasks SET updated_at=?, status=?, exit_code=? WHERE id=?",
+                (time.time(), status, exit_code, task_id))
+
+    def freefall_tasks(self, limit=100):
+        return self.conn.execute(
+            "SELECT id, created_at, updated_at, task, mode, status, exit_code "
+            "FROM freefall_tasks ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
+
     def get(self, key, default=None):
         row = self.conn.execute(
             "SELECT value FROM settings WHERE key=?", (key,)).fetchone()
@@ -49,11 +76,13 @@ class Database:
         cutoff = time.time() - self.get("retention_days", 30) * 86400
         with self.conn:
             self.conn.execute("DELETE FROM events WHERE ts < ?", (cutoff,))
+            self.conn.execute("DELETE FROM freefall_tasks WHERE created_at < ?", (cutoff,))
 
     def clear_events(self):
         with self.conn:
             self.conn.execute("DELETE FROM events")
             self.conn.execute("DELETE FROM settings WHERE key='phone_state'")
+            self.conn.execute("DELETE FROM freefall_tasks")
 
     def close(self):
         self.conn.close()

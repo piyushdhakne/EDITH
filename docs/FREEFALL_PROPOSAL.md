@@ -1,20 +1,35 @@
-# Freefall integration (proposal only, not implemented, Freefall not run)
+# Freefall integration status
 
-Official source: https://github.com/walidboulanouar/freefall (MIT, v0.3.1 inspected).
-Windows is a preview: CLI client, dry-run by default, background mode for one named app,
-no Drive mode, confirmations denied without a UI, voice not shown as working.
+This file is retained as the original design note. The integration is no longer
+proposal-only; see [FREEFALL_INTEGRATION.md](FREEFALL_INTEGRATION.md).
 
-    EDITH UI > AI Engine Manager > Freefall adapter > freefall-windows > Freefall brain > model (e.g. Ollama)
-    EDITH phone backend (8765) and database stay separate from all of this.
+## Confirmed upstream capabilities
 
-- Install: official MSI, SHA-256 checked. Not copied or forked.
-- Launch: one `freefall-windows` process per task; it starts its bundled brain.
-  Use `--brain ws://127.0.0.1:8865/v1/session` to avoid EDITH's port 8765.
-- Communicate: task text in, output and exit code back. MCP later.
-- Shutdown: end the client EDITH started; its brain exits with it. Test this.
-- Safety: dry-run default, never auto-approve, ask before any screen frame is shared,
-  no notifications or database access fed to the engine.
-- Replace engines: interface detect, capabilities, health, run_task, stop, shutdown.
-  Existing adapter: settings change. New engine type: new adapter (plugin or rebuild).
-- Cost labels: Demo / Local / Paid cloud / Subscription. Local needs a vision model.
-- First step: manual trial on a real Windows PC before writing integration code.
+Official source: https://github.com/walidboulanouar/freefall
+
+Freefall is a model-agnostic screen and voice computer-use agent. Its Windows
+client is an experimental preview. The supported Windows command is
+`freefall-windows`, which starts or connects to its local brain and accepts
+task text. Supported modes include dry-run, guide and background. Background
+mode requires a named target application. Dry-run is the default and does not
+post mouse or keyboard input.
+
+## EDITH integration direction
+
+- EDITH Desktop is the main application and command centre.
+- Freefall is integrated as EDITH's screen-aware task execution engine.
+- EDITH launches the official Freefall Windows client without a shell.
+- EDITH defaults to dry-run; Guide is non-acting; Background requires an
+  explicitly named application and a confirmation in EDITH.
+- Freefall's own consent, safety gate and stop controls remain active.
+- Freefall retains ownership of model/provider configuration. EDITH must not
+  copy provider keys into its database or Android app.
+- Android is a phone telemetry client only, not a second assistant.
+
+## Remaining integration work
+
+The first desktop UI/adapter slice is implemented. Still required: test with
+the official Windows MSI on Windows 11, validate the configured local Ollama
+model, improve task/result history, add voice orchestration, and connect
+EDITH's memory and approval model to Freefall without bypassing Freefall's
+safety gate. Do not describe these later steps as complete until verified.

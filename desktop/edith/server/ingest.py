@@ -75,6 +75,14 @@ class Ingestor:
         before = self.state.to_dict()
         if not self.state.update(data, msg["seq"], time.time()):
             return "stale"
+        # Heartbeats refresh the paired device's last-seen time even when no
+        # visible field changed. Keep this tied to the authenticated owner.
+        if self.owner:
+            devices = self.db.get("devices", {})
+            record = devices.get(self.owner[1], {})
+            record["last_seen"] = time.time()
+            devices[self.owner[1]] = record
+            self.db.set("devices", devices)
         for key, value in data.items():
             if before[key] != value:
                 self._event(NAMES[key], "Unavailable" if value is None else str(value),
