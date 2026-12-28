@@ -112,8 +112,9 @@ class Info(Page):
 class Freefall(Page):
     """EDITH's UI for the official Freefall Windows computer-use client."""
 
-    def __init__(self):
+    def __init__(self, db):
         super().__init__("Freefall — computer intelligence")
+        self.db = db
         self.process = QProcess(self)
         self.process.setProcessChannelMode(QProcess.SeparateChannels)
         self.process.readyReadStandardOutput.connect(self.read_stdout)
@@ -217,6 +218,7 @@ class Freefall(Page):
         except ValueError as error:
             QMessageBox.warning(self, "Freefall task", str(error))
             return
+        self.db.add_event("freefall", "Freefall task started", f"Mode: {mode}")
         self.output.clear()
         self.output.appendPlainText(f"Starting Freefall in {mode} mode…")
         self.process.setProgram(program)
@@ -243,9 +245,13 @@ class Freefall(Page):
         self.stop_button.setEnabled(False)
         self.engine_status.setText(
             "READY" if exit_code == 0 else f"FREEFALL EXITED  •  code {exit_code}")
+        self.db.add_event(
+            "freefall", "Freefall task finished",
+            "Completed" if exit_code == 0 else f"Exit code: {exit_code}")
 
     def process_error(self, error):
         self.output.appendPlainText(f"Freefall process error: {error}")
+        self.db.add_event("freefall", "Freefall launch error", str(error))
         if self.process.state() == QProcess.NotRunning:
             self.run_button.setEnabled(bool(self.client))
             self.stop_button.setEnabled(False)
@@ -253,6 +259,7 @@ class Freefall(Page):
 
     def stop_task(self):
         if self.process.state() != QProcess.NotRunning:
+            self.db.add_event("freefall", "Freefall stop requested")
             self.process.terminate()
             QTimer.singleShot(2500, self.kill_if_running)
 
