@@ -55,7 +55,7 @@ class MainActivity : AppCompatActivity() {
     private val statusLoop = object : Runnable {
         override fun run() {
             socket?.send(envelope("status", nextSequence(), phoneData()).toString())
-            handler.postDelayed(this, 30_000)
+            handler.postDelayed(this, 3_000)
         }
     }
 
