@@ -50,6 +50,8 @@ Replace the placeholder with a model already installed in Ollama. Start Ollama b
 
 Freefall may capture screen content and send it to the configured model provider. Review Freefall's own privacy and provider settings before use. Use a local model if screen content must stay on the PC.
 
+EDITH keeps a local Freefall task history containing the submitted task text, execution mode, timestamps and final status/exit code. It does not save screen captures or Freefall's streamed output in this history. Use **Privacy → Delete all history** to clear it.
+
 ## Development
 
 From PowerShell inside EDITH\desktop (Python 3.12):
