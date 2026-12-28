@@ -19,8 +19,7 @@ class MainWindow(QMainWindow):
         screens = [
             ("Dashboard", pages.Dashboard(db)),
             ("Freefall", pages.Freefall(db)),
-            ("Freefall history", pages.Events(
-                db, "Freefall history", "freefall", "No Freefall tasks yet.")),
+            ("Freefall history", pages.FreefallHistory(db)),
             ("Activity", pages.Events(db, "Live activity", None, "No activity yet.")),
             ("Notifications", pages.Events(db, "Notifications", "notification",
                                            "No notifications received yet.")),
