@@ -249,6 +249,10 @@ class MainActivity : AppCompatActivity() {
         object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 connecting = false
+                if (manuallyDisconnected || isFinishing || isDestroyed) {
+                    webSocket.close(1000, "Connection cancelled")
+                    return
+                }
                 val deviceId = prefs.getString("device_id", "") ?: ""
                 val hello = envelope("hello", 0, JSONObject()
                     .put("device_id", deviceId)
@@ -263,6 +267,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                if (manuallyDisconnected || isFinishing || isDestroyed) return
                 try {
                     val reply = JSONObject(text)
                     when (reply.optString("type")) {
