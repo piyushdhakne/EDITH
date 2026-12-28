@@ -7,21 +7,21 @@ from edith.ui import pages
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, db):
+    def __init__(self, db, pairing, host, port, fingerprint):
         super().__init__()
         self.setWindowTitle("EDITH Desktop")
         self.resize(1200, 760)
         self.db = db
+        self.pairing = pairing
         self.ingestor = Ingestor(db, self.refresh)
         screens = [
             ("Dashboard", pages.Dashboard(db)),
             ("Activity", pages.Events(db, "Live activity", None, "No activity yet.")),
             ("Notifications", pages.Events(db, "Notifications", "notification",
-                                           "No notifications. Phone sync comes in Stage 7.")),
-            ("App usage", pages.Info("App usage", "Usage statistics arrive in Stage 8.")),
+                                           "No notifications received yet.")),
+            ("App usage", pages.Info("App usage", "Usage statistics arrive in the phone-data milestone.")),
             ("Device", pages.Device()),
-            ("Connection", pages.Info("Connection", "QR pairing arrives in Stage 3.",
-                                      "Pair a phone")),
+            ("Connection", pages.Connection(pairing, host, port, fingerprint)),
             ("Privacy", pages.Privacy(db, lambda: self.ingestor.reset(),
                                       lambda: self.ingestor.apply_permissions())),
         ]
@@ -55,6 +55,5 @@ class MainWindow(QMainWindow):
         self.refresh()
 
     def refresh(self):
-        """Redraw every page from state and database."""
         for page in self.pages:
             page.refresh(self.ingestor.state)
