@@ -23,13 +23,17 @@ Security properties:
 
 The Android client sends phone telemetry only: model, Android version, battery level and temperature, charging state, network transport, free storage and screen-interactive state. It does not host Freefall, assistant chat or PC controls.
 
+Telemetry is sent about every 15 seconds while EDITH Mobile is open. The app automatically retries temporary connection failures, but this build does not run a background service; Android may pause telemetry when the app is backgrounded or closed.
+
+The desktop's device-status and app-activity consent toggles control which fields EDITH accepts. The current Android client sends device status and screen-interactive state; it does not read the foreground app name, notifications or location.
+
 ## Freefall integration
 
 The **Freefall** page in EDITH Desktop discovers and launches the official freefall-windows client. Install the official Windows MSI from:
 
 https://github.com/walidboulanouar/freefall/releases/latest
 
-After installing, open a new terminal or restart EDITH so the MSI's PATH change is visible.
+After installing, open a new terminal or restart EDITH so the MSI's PATH change is visible. If EDITH cannot find the client, set the `FREEFALL_WINDOWS_PATH` environment variable to the full path of `freefall-windows.exe` and restart EDITH.
 
 Available modes:
 - **Dry run** (default): plan without injecting input.
@@ -64,6 +68,10 @@ py -3.12 -m venv .venv
 ```
 
 The legacy fake-phone simulator is a loopback-only development tool and uses the development token. It is not the secure Android pairing client.
+
+## Current CI package formats
+
+The latest CI artifacts are development builds: `EDITH-Mobile-debug` is an Android debug APK, and `EDITH-windows-dev` is a PyInstaller onedir bundle containing `EDITH.exe` plus its support files. The Windows artifact is not yet a one-click setup installer.
 
 ## Validation boundary
 
