@@ -7,13 +7,15 @@ from edith.ui import pages
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, db, pairing, host, port, fingerprint):
+    def __init__(self, db, pairing=None, host="127.0.0.1", port=8765, fingerprint=""):
         super().__init__()
         self.setWindowTitle("EDITH Desktop")
         self.resize(1200, 760)
         self.db = db
         self.pairing = pairing
         self.ingestor = Ingestor(db, self.refresh)
+        connection = (pages.Connection(pairing, host, port, fingerprint) if pairing
+                      else pages.Info("Connection", "Secure QR pairing is enabled in the desktop app."))
         screens = [
             ("Dashboard", pages.Dashboard(db)),
             ("Activity", pages.Events(db, "Live activity", None, "No activity yet.")),
@@ -21,7 +23,7 @@ class MainWindow(QMainWindow):
                                            "No notifications received yet.")),
             ("App usage", pages.Info("App usage", "Usage statistics arrive in the phone-data milestone.")),
             ("Device", pages.Device()),
-            ("Connection", pages.Connection(pairing, host, port, fingerprint)),
+            ("Connection", connection),
             ("Privacy", pages.Privacy(db, lambda: self.ingestor.reset(),
                                       lambda: self.ingestor.apply_permissions())),
         ]
