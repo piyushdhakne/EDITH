@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080c12">
+<title>EDITH — Command Centre Preview</title>
+<meta name="description" content="A responsive visual preview of the EDITH personal command centre.">
+<style>
+:root{--bg:#080c12;--panel:#101720;--panel2:#131e29;--line:#22313e;--muted:#8495a4;--text:#e8f0f6;--cyan:#57d8f5;--blue:#3288bd;--green:#6fe0b0;--amber:#e7b66a;--red:#ef7777;--shadow:0 18px 55px #0006}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -15%,#143047 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}.shell{display:grid;grid-template-columns:238px 1fr;min-height:100vh}.side{border-right:1px solid var(--line);background:#0a1017eF;padding:24px 16px;display:flex;flex-direction:column;gap:28px}.brand{display:flex;align-items:center;gap:12px;padding:0 9px}.brandmark{width:38px;height:38px;border:1px solid #3a9dc2;border-radius:12px;display:grid;place-items:center;color:var(--cyan);font-weight:800;letter-spacing:-2px;box-shadow:0 0 22px #36bde522}.brand strong{font-size:19px;letter-spacing:4px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:2px;margin-top:1px}.nav-label{color:#5f7180;font-size:10px;letter-spacing:1.8px;padding:0 12px;margin-bottom:7px}.nav{display:grid;gap:5px}.nav button{border:1px solid transparent;background:transparent;text-align:left;padding:11px 12px;border-radius:9px;color:#9aabb9;display:flex;gap:12px;align-items:center}.nav button:hover,.nav button.active{background:#132331;border-color:#244252;color:#eaf8ff}.nav button.active .ico{color:var(--cyan)}.ico{width:18px;text-align:center;color:#718493;font-size:16px}.side-bottom{margin-top:auto;border:1px solid var(--line);background:#0e1720;border-radius:12px;padding:14px}.side-bottom small{color:var(--muted)}.online{color:var(--green);font-size:11px;margin-top:7px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:7px;box-shadow:0 0 9px #6fe0b0}
+main{padding:26px 32px 42px;max-width:1600px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}.eyebrow{font-size:10px;letter-spacing:2px;color:var(--cyan);text-transform:uppercase}.top h1{font-size:25px;font-weight:570;letter-spacing:.3px;margin:4px 0 0}.topright{display:flex;align-items:center;gap:13px;color:var(--muted)}.clock{font-variant-numeric:tabular-nums;font-size:13px}.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#193346;border:1px solid #2a5970;color:var(--cyan);font-size:12px}
+.hero{border:1px solid #27516a;background:linear-gradient(110deg,#102433,#101923 62%,#0d1720);border-radius:15px;padding:22px 24px;display:flex;justify-content:space-between;align-items:center;gap:20px;box-shadow:var(--shadow);position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:270px;height:270px;border:1px solid #3ba7ca22;border-radius:50%;right:10%;top:-170px;box-shadow:0 0 0 28px #3ba7ca0b,0 0 0 58px #3ba7ca08}.hero h2{font-size:22px;font-weight:560;margin:6px 0}.hero p{margin:0;color:#a2b5c3}.hero-status{display:flex;align-items:center;gap:10px;color:var(--green);font-size:12px;white-space:nowrap}.hero-status .dot{width:8px;height:8px}
+.grid{display:grid;gap:15px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:17px 0}.card{border:1px solid var(--line);background:linear-gradient(145deg,#111a24,#0e151e);border-radius:13px;padding:17px;min-width:0}.stat-top{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}.stat-icon{color:var(--cyan);font-size:16px}.stat-value{font-size:25px;font-weight:570;margin-top:11px;letter-spacing:.3px}.stat-foot{font-size:10px;color:#718493;margin-top:2px}.content{grid-template-columns:minmax(0,1.5fr) minmax(290px,.85fr);align-items:start}.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.section-head h3{font-size:14px;font-weight:600;margin:0}.section-head span{color:var(--muted);font-size:10px;letter-spacing:1px}.freefall{border-color:#28536a;background:linear-gradient(145deg,#112331,#101923)}.freefall-head{display:flex;justify-content:space-between;align-items:center}.ff-logo{display:flex;align-items:center;gap:10px}.ff-orb{width:34px;height:34px;border-radius:50%;border:1px solid #3c9fc0;display:grid;place-items:center;color:var(--cyan);box-shadow:inset 0 0 14px #36bde522}.ff-logo strong{letter-spacing:1px}.pill{border:1px solid #315568;color:var(--cyan);background:#153043;border-radius:30px;padding:4px 9px;font-size:10px}.freefall p{color:#9eb0bd;font-size:12px;margin:14px 0}.task{display:flex;gap:8px;margin-top:14px}.task input{flex:1;min-width:0;background:#0a121a;border:1px solid #2a3d4b;border-radius:8px;padding:11px;color:var(--text);outline:none}.task input:focus{border-color:var(--cyan)}.primary{border:1px solid #3b9dc2;background:#153a50;color:#dff8ff;border-radius:8px;padding:10px 14px}.primary:hover{background:#1b4b64}.hint{font-size:10px!important;color:#6f8493!important;margin:9px 0 0!important}.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}.quick button{background:#111e29;border:1px solid #29404e;border-radius:8px;padding:9px 5px;font-size:10px;color:#a9c2d0}.quick button:hover{border-color:#55c8e7;color:#e5faff}
+.device{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #1e2a35}.device:last-child{border:0;padding-bottom:0}.device-icon{width:36px;height:36px;border-radius:10px;background:#152635;display:grid;place-items:center;color:var(--cyan);font-size:17px}.device-info{flex:1}.device-info strong{display:block;font-size:12px;font-weight:550}.device-info small{color:var(--muted);font-size:10px}.device-state{font-size:10px;color:var(--green)}.meter{height:4px;background:#263440;border-radius:8px;margin-top:7px;overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,#2d8cb6,#6bd8f1);border-radius:8px}.activity{margin-top:15px}.event{display:flex;gap:11px;padding:10px 0;border-bottom:1px solid #1e2a35}.event:last-child{border:0}.event-mark{width:7px;height:7px;border-radius:50%;background:var(--cyan);margin-top:6px;box-shadow:0 0 8px #57d8f588}.event strong{font-size:11px;font-weight:550}.event small{display:block;color:var(--muted);font-size:10px;margin-top:2px}.wide{margin-top:15px}.modules{grid-template-columns:repeat(3,1fr)}.module{display:flex;gap:12px;align-items:flex-start}.module-icon{width:33px;height:33px;border:1px solid #2a4658;background:#142533;border-radius:9px;display:grid;place-items:center;color:var(--cyan)}.module strong{font-size:11px}.module p{font-size:10px;color:var(--muted);margin:3px 0 0}.footer{color:#536675;font-size:10px;text-align:center;margin-top:24px}
+.view{display:none}.view.active{display:block}.placeholder{min-height:340px;display:grid;place-items:center;text-align:center;color:var(--muted)}.placeholder h2{color:var(--text);font-weight:550}.toast{position:fixed;right:22px;bottom:22px;background:#173447;border:1px solid #39728c;color:#e7f8ff;border-radius:10px;padding:12px 16px;box-shadow:var(--shadow);opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:translateY(0)}
+@media(max-width:900px){.shell{grid-template-columns:70px 1fr}.side{padding:20px 9px}.brand{justify-content:center;padding:0}.brand>div:last-child,.nav-label,.nav button .nav-text,.side-bottom{display:none}.nav button{justify-content:center;padding:12px 5px}.content{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}main{padding:22px 20px}}
+@media(max-width:560px){.shell{display:block}.side{position:sticky;top:0;z-index:5;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px;display:block}.brand{display:none}.nav{display:flex;overflow-x:auto;gap:5px}.nav button{white-space:nowrap;padding:9px 11px;font-size:11px}.nav button .ico{display:none}.nav button .nav-text{display:block}.nav-label{display:none}main{padding:20px 13px}.top h1{font-size:21px}.hero{align-items:flex-start;flex-direction:column;padding:18px}.hero h2{font-size:19px}.stats{gap:9px}.card{padding:13px}.stat-value{font-size:22px}.task{flex-direction:column}.task button{width:100%}.modules{grid-template-columns:1fr}.topright .clock{display:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+ <div class="brand"><div class="brandmark">E.</div><div><strong>EDITH</strong><small>PERSONAL COMMAND CENTRE</small></div></div>
+ <div><div class="nav-label">COMMAND</div><nav class="nav" id="nav">
+  <button class="active" data-view="overview"><span class="ico">⌂</span><span class="nav-text">Overview</span></button>
+  <button data-view="freefall"><span class="ico">✧</span><span class="nav-text">Freefall AI</span></button>
+  <button data-view="devices"><span class="ico">▣</span><span class="nav-text">Devices</span></button>
+  <button data-view="activity"><span class="ico">◷</span><span class="nav-text">Activity</span></button>
+  <button data-view="settings"><span class="ico">⚙</span><span class="nav-text">Settings</span></button>
+ </nav></div>
+ <div class="side-bottom"><small>EDITH CORE</small><div class="online"><i class="dot"></i>Preview systems online</div><small style="display:block;margin-top:8px">Visual demo · sample telemetry</small></div>
+</aside>
+<main>
+ <header class="top"><div><div class="eyebrow">PERSONAL SYSTEM / COMMAND</div><h1 id="pageTitle">Overview</h1></div><div class="topright"><span class="clock" id="clock"></span><div class="avatar">PD</div></div></header>
+ <section class="view active" id="overview">
+  <div class="hero"><div><div class="eyebrow">EDITH SYSTEM ONLINE</div><h2>Good day. Your command centre is ready.</h2><p>One interface for your PC, connected phone and Freefall intelligence.</p></div><div class="hero-status"><i class="dot"></i> SYSTEM NOMINAL</div></div>
+  <div class="grid stats">
+   <div class="card"><div class="stat-top">PC STATUS <span class="stat-icon">⌘</span></div><div class="stat-value">Online</div><div class="stat-foot">Windows desktop · preview</div></div>
+   <div class="card"><div class="stat-top">PHONE LINK <span class="stat-icon">▣</span></div><div class="stat-value">Paired</div><div class="stat-foot">Sample Android telemetry</div></div>
+   <div class="card"><div class="stat-top">FREEFALL <span class="stat-icon">✧</span></div><div class="stat-value">Ready</div><div class="stat-foot">Integration preview · not connected</div></div>
+   <div class="card"><div class="stat-top">CORE <span class="stat-icon">◈</span></div><div class="stat-value">Stable</div><div class="stat-foot">Local-first architecture concept</div></div>
+  </div>
+  <div class="grid content">
+   <div class="grid">
+    <div class="card freefall">
+     <div class="freefall-head"><div class="ff-logo"><div class="ff-orb">✧</div><div><strong>FREEFALL</strong><div style="font-size:10px;color:#8ba4b4">EDITH'S AI & COMPUTER-USE ENGINE</div></div></div><span class="pill">INTEGRATION PREVIEW</span></div>
+     <p>Ask EDITH to plan a task or prepare a computer workflow. This web preview does not execute actions on your PC.</p>
+     <div class="task"><input id="taskInput" placeholder="Tell EDITH what you want to do…" maxlength="240"><button class="primary" id="planBtn">Prepare task ↗</button></div>
+     <div class="quick"><button data-task="Summarise my current work">Summarise work</button><button data-task="Help organise my desktop">Organise desktop</button><button data-task="Open my study workspace">Study workspace</button></div>
+     <p class="hint">Demo only · no commands are sent to your computer.</p>
+    </div>
+    <div class="card"><div class="section-head"><h3>System modules</h3><span>EDITH CORE</span></div><div class="grid modules">
+     <div class="module"><div class="module-icon">◈</div><div><strong>Memory & context</strong><p>Shared context across EDITH modules.</p></div></div>
+     <div class="module"><div class="module-icon">⌘</div><div><strong>PC intelligence</strong><p>Desktop state and approved workflows.</p></div></div>
+     <div class="module"><div class="module-icon">⌁</div><div><strong>Device bridge</strong><p>Phone telemetry to the PC.</p></div></div>
+    </div></div>
+   </div>
+   <div class="grid">
+    <div class="card"><div class="section-head"><h3>Connected devices</h3><span>DEMO DATA</span></div>
+     <div class="device"><div class="device-icon">▣</div><div class="device-info"><strong>Windows PC</strong><small>EDITH Desktop · host</small></div><span class="device-state">ONLINE</span></div>
+     <div class="device"><div class="device-icon">▯</div><div class="device-info"><strong>Android phone</strong><small>Battery 78% · Wi-Fi</small><div class="meter"><i style="width:78%"></i></div></div><span class="device-state">PAIRED</span></div>
+    </div>
+    <div class="card"><div class="section-head"><h3>Recent activity</h3><span>PREVIEW</span></div>
+     <div class="event"><i class="event-mark"></i><div><strong>Phone telemetry received</strong><small>Battery and network status · sample event</small></div></div>
+     <div class="event"><i class="event-mark"></i><div><strong>EDITH Core initialised</strong><small>Desktop services · sample event</small></div></div>
+     <div class="event"><i class="event-mark"></i><div><strong>Freefall integration detected</strong><small>Awaiting local client · sample event</small></div></div>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section class="view" id="freefall"><div class="card freefall"><div class="ff-logo"><div class="ff-orb">✧</div><div><strong>FREEFALL ENGINE</strong><div style="color:var(--muted);font-size:11px">Integrated intelligence for EDITH Desktop</div></div></div><p>Freefall is intended to run on the Windows PC and provide screen-aware assistance and computer-use capabilities. This browser page is only a design preview; it is not connected to Freefall.</p><div class="task"><input id="taskInput2" placeholder="Describe a task…"><button class="primary" id="planBtn2">Prepare task</button></div><div class="hint">No PC actions, API calls or model requests are made from this preview.</div></div></section>
+ <section class="view" id="devices"><div class="card"><div class="section-head"><h3>Device telemetry</h3><span>ILLUSTRATIVE VALUES</span></div><div class="device"><div class="device-icon">▣</div><div class="device-info"><strong>Windows PC</strong><small>Host machine · Windows 11</small></div><span class="device-state">ONLINE</span></div><div class="device"><div class="device-icon">▯</div><div class="device-info"><strong>Android phone</strong><small>Battery 78% · charging no · Wi-Fi connected · storage 42 GB free</small><div class="meter"><i style="width:78%"></i></div></div><span class="device-state">PAIRED</span></div><p class="hint">All values on this page are sample data, not readings from your devices.</p></div></section>
+ <section class="view" id="activity"><div class="card"><div class="section-head"><h3>Activity timeline</h3><span>SAMPLE EVENTS</span></div><div class="event"><i class="event-mark"></i><div><strong>Phone telemetry received</strong><small>Battery, network and storage status</small></div></div><div class="event"><i class="event-mark"></i><div><strong>EDITH Core initialised</strong><small>Desktop services ready</small></div></div><div class="event"><i class="event-mark"></i><div><strong>Freefall integration detected</strong><small>Waiting for local Freefall client</small></div></div></div></section>
+ <section class="view" id="settings"><div class="card"><div class="section-head"><h3>Preview settings</h3><span>DEMO</span></div><div class="device"><div class="device-info"><strong>Appearance</strong><small>Dark command-centre theme</small></div><span class="pill">ACTIVE</span></div><div class="device"><div class="device-info"><strong>Data source</strong><small>Static demonstration values</small></div><span class="pill">SAMPLE</span></div><div class="device"><div class="device-info"><strong>Computer control</strong><small>Disabled in browser preview</small></div><span class="pill">SAFE</span></div></div></section>
+ <div class="footer">EDITH WEB PREVIEW · VISUAL DEMONSTRATION · NOT CONNECTED TO YOUR DEVICES</div>
+</main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const names={overview:"Overview",freefall:"Freefall AI",devices:"Devices",activity:"Activity",settings:"Settings"};
+document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.view));document.getElementById("pageTitle").textContent=names[b.dataset.view]}));
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
+function prepare(v){if(!v.trim()){toast("Enter a task first.");return}toast("Preview only — task not sent to Freefall or your PC.");}
+document.getElementById("planBtn").onclick=()=>prepare(document.getElementById("taskInput").value);
+document.getElementById("planBtn2").onclick=()=>prepare(document.getElementById("taskInput2").value);
+document.querySelectorAll("[data-task]").forEach(b=>b.onclick=()=>{document.getElementById("taskInput").value=b.dataset.task;toast("Task idea added to the input.")});
+function tick(){document.getElementById("clock").textContent=new Intl.DateTimeFormat([], {weekday:"short",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date())}tick();setInterval(tick,1000);
+</script>
+</body></html>
