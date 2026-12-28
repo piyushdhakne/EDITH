@@ -1,7 +1,13 @@
 from datetime import datetime
+import io
+import json
 
-from PySide6.QtWidgets import (QCheckBox, QGridLayout, QHBoxLayout, QMessageBox,
-                               QPushButton, QSpinBox, QVBoxLayout, QWidget)
+import qrcode
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import (QCheckBox, QGridLayout, QHBoxLayout, QLabel,
+                               QListWidget, QMessageBox, QPushButton, QSpinBox,
+                               QVBoxLayout, QWidget)
 
 from edith.core.state import show
 from edith.ui.widgets import Card, EventList, Reactor, ValueCard, label
@@ -100,9 +106,75 @@ class Info(Page):
         self.box.addStretch()
 
 
+class Connection(Page):
+    def __init__(self, pairing, host, port, fingerprint):
+        super().__init__("Secure phone connection")
+        self.pairing, self.host, self.port = pairing, host, port
+        self.fingerprint = fingerprint
+        self.qr = QLabel("Generate a one-time code to begin pairing.")
+        self.qr.setAlignment(Qt.AlignCenter)
+        self.qr.setMinimumSize(260, 260)
+        self.code = label("No active pairing code", "value")
+        self.details = label(
+            f"PC address: {host}:{port}\nTLS certificate fingerprint (SHA-256):\n{fingerprint}",
+            "muted")
+        generate = QPushButton("Generate pairing QR")
+        generate.clicked.connect(self.generate)
+        self.box.addWidget(label("1. Connect both devices to the same trusted Wi-Fi network."))
+        self.box.addWidget(label("2. Scan this QR from the EDITH Android app. The code expires in 2 minutes."))
+        self.box.addWidget(generate)
+        self.box.addWidget(self.qr, alignment=Qt.AlignCenter)
+        self.box.addWidget(self.code)
+        self.box.addWidget(self.details)
+        self.box.addWidget(label(
+            "Only the QR code's one-time code can create a device credential. "
+            "The Android app must verify the displayed TLS fingerprint before sending it.",
+            "muted"))
+        self.box.addWidget(label("Paired devices", "heading"))
+        self.devices = QListWidget()
+        self.box.addWidget(self.devices)
+        revoke = QPushButton("Revoke selected device")
+        revoke.clicked.connect(self.revoke_selected)
+        self.box.addWidget(revoke)
+        self.box.addStretch()
+        self.refresh_devices()
+
+    def generate(self):
+        code, ttl = self.pairing.issue_code()
+        payload = json.dumps({
+            "v": 1, "scheme": "https", "host": self.host, "port": self.port,
+            "code": code, "fingerprint_sha256": self.fingerprint,
+        }, separators=(",", ":"))
+        image = qrcode.make(payload)
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG")
+        pixmap = QPixmap()
+        pixmap.loadFromData(buffer.getvalue(), "PNG")
+        self.qr.setPixmap(pixmap.scaled(280, 280, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        self.code.setText(f"PAIRING CODE: {code}  •  Expires in {ttl} seconds")
+
+    def refresh_devices(self):
+        self.devices.clear()
+        for item in self.pairing.devices():
+            state = "REVOKED" if item["revoked"] else "PAIRED"
+            self.devices.addItem(f'{item["device_id"]}  —  {item["name"]}  [{state}]')
+
+    def revoke_selected(self):
+        row = self.devices.currentRow()
+        items = self.pairing.devices()
+        if row < 0 or row >= len(items):
+            return
+        item = items[row]
+        if QMessageBox.question(
+                self, "Revoke device",
+                f'Revoke access for {item["name"]}? It will need to pair again.',
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes:
+            self.pairing.revoke(item["device_id"])
+            self.refresh_devices()
+
+
 class Privacy(Page):
-    CATEGORIES = ["Device status", "App activity", "Notifications",
-                  "Location"]
+    CATEGORIES = ["Device status", "App activity", "Notifications", "Location"]
 
     def __init__(self, db, on_cleared, on_permission=lambda: None):
         super().__init__("Privacy and data")
@@ -122,7 +194,7 @@ class Privacy(Page):
         spin.setRange(1, 365)
         spin.setSuffix(" days")
         spin.setValue(db.get("retention_days", 30))
-        spin.setKeyboardTracking(False)  # don't save half-typed numbers
+        spin.setKeyboardTracking(False)
         spin.valueChanged.connect(lambda v: db.set("retention_days", v))
         keep.box.addWidget(spin)
         keep.box.addWidget(label("Older events are deleted at start and every hour.", "muted"))
