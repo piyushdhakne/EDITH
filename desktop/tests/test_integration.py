@@ -2,6 +2,7 @@
 import importlib.util
 import os
 import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -20,9 +21,11 @@ def free_port():
 
 
 def healthy(port):
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        urllib.request.HTTPSHandler(context=ssl._create_unverified_context()))
     try:
-        return opener.open(f"http://127.0.0.1:{port}/health", timeout=1).status == 200
+        return opener.open(f"https://127.0.0.1:{port}/health", timeout=1).status == 200
     except OSError:
         return False
 
@@ -39,7 +42,7 @@ class IntegrationTests(unittest.TestCase):
                 end = time.monotonic() + 30
                 while not healthy(port):
                     self.assertIsNone(app.poll(), "run.py exited")
-                    self.assertLess(time.monotonic(), end, "no /health answer")
+                    self.assertLess(time.monotonic(), end, "no HTTPS /health answer")
                     time.sleep(0.2)
             finally:
                 app.kill()
@@ -113,7 +116,6 @@ class IntegrationTests(unittest.TestCase):
             self.assertEqual(card(), "55%")
             phone.wait(10)
 
-            # Responsiveness: 200 updates while timing the UI thread.
             errors = []
 
             def flood():
@@ -139,7 +141,7 @@ class IntegrationTests(unittest.TestCase):
                 time.sleep(0.005)
             self.assertFalse(worker.is_alive(), "flood did not finish")
             self.assertEqual(errors, [])
-            wait(lambda: card() == "99%", "last flood value")  # 200 % 101
+            wait(lambda: card() == "99%", "last flood value")
             print(f"\nLongest UI-thread stall: {longest * 1000:.0f} ms", file=sys.__stdout__)
             self.assertLess(longest, 1.0)
         finally:
