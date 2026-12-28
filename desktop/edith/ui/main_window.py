@@ -18,6 +18,7 @@ class MainWindow(QMainWindow):
                       else pages.Info("Connection", "Secure QR pairing is enabled in the desktop app."))
         screens = [
             ("Dashboard", pages.Dashboard(db)),
+            ("Freefall", pages.Freefall()),
             ("Activity", pages.Events(db, "Live activity", None, "No activity yet.")),
             ("Notifications", pages.Events(db, "Notifications", "notification",
                                            "No notifications received yet.")),
