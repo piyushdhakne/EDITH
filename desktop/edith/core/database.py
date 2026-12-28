@@ -76,6 +76,7 @@ class Database:
         cutoff = time.time() - self.get("retention_days", 30) * 86400
         with self.conn:
             self.conn.execute("DELETE FROM events WHERE ts < ?", (cutoff,))
+            self.conn.execute("DELETE FROM freefall_tasks WHERE created_at < ?", (cutoff,))
 
     def clear_events(self):
         with self.conn:
