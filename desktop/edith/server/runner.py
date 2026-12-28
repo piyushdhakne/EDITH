@@ -13,11 +13,12 @@ class ServerThread:
     def __init__(self, submit, pairing: PairingManager | None = None,
                  data_dir=None):
         options = {}
+        host = config.HOST if pairing is not None else "127.0.0.1"
         if pairing is not None:
             cert, key, _fingerprint = ensure_certificate(data_dir)
             options = {"ssl_certfile": str(cert), "ssl_keyfile": str(key)}
         self.server = uvicorn.Server(uvicorn.Config(
-            create_app(submit, pairing=pairing), host=config.HOST, port=config.PORT,
+            create_app(submit, pairing=pairing), host=host, port=config.PORT,
             ws_max_size=config.MAX_BYTES, log_config=None,
             timeout_graceful_shutdown=3, **options))
         self.thread = threading.Thread(target=self.server.run, daemon=True)
