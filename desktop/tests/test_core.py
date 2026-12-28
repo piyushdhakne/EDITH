@@ -55,6 +55,16 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(db.freefall_tasks(), [])
         db.close()
 
+    def test_retention_purges_freefall_task_history(self):
+        db = Database(":memory:")
+        db.start_freefall_task("Old task", "dry-run")
+        db.set("retention_days", 1)
+        with db.conn:
+            db.conn.execute("UPDATE freefall_tasks SET created_at=0")
+        db.purge()
+        self.assertEqual(db.freefall_tasks(), [])
+        db.close()
+
     def test_duplicate_event(self):
         db = Database(":memory:")
         self.assertTrue(db.add_event("x", "a", event_id="1"))
