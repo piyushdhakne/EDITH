@@ -1,4 +1,4 @@
-"""Headless backend for testing without the GUI. Do not run beside run.py."""
+"""Headless development backend for tests. Never expose its shared token to Wi-Fi."""
 import logging
 
 import uvicorn
@@ -9,7 +9,6 @@ from edith.server.app import create_app
 from edith.server.ingest import Ingestor
 
 logging.basicConfig(level=logging.INFO)
-# Temporary database: uvicorn runs on this same thread.
 db = Database(":memory:")
 db.set("allow_device_status", True)
 db.set("allow_app_activity", True)
@@ -23,5 +22,5 @@ async def submit(*args):
     return result
 
 
-uvicorn.run(create_app(submit), host=config.HOST, port=config.PORT,
+uvicorn.run(create_app(submit), host="127.0.0.1", port=config.PORT,
             ws_max_size=config.MAX_BYTES)
