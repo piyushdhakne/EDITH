@@ -387,12 +387,18 @@ class Connection(Page):
         self.code.setText(f"PAIRING CODE: {code}  •  Expires in {ttl} seconds")
 
     def refresh_devices(self):
+        selected = (self.devices.currentItem().text()
+                    if self.devices.currentItem() else None)
         self.devices.clear()
         for item in self.pairing.devices():
             state = "REVOKED" if item["revoked"] else "PAIRED"
-            created = datetime.fromtimestamp(item["created_at"]).strftime("%d %b %Y")                 if item.get("created_at") else "unknown date"
-            self.devices.addItem(
-                f'{item["name"]}  ·  {item["device_id"]}  ·  {state}  ·  Paired {created}')
+            created = (datetime.fromtimestamp(item["created_at"]).strftime("%d %b %Y")
+                       if item.get("created_at") else "unknown date")
+            text = (f'{item["name"]}  ·  {item["device_id"]}  ·  '
+                    f'{state}  ·  Paired {created}')
+            self.devices.addItem(text)
+            if text == selected:
+                self.devices.setCurrentRow(self.devices.count() - 1)
 
     def revoke_selected(self):
         row = self.devices.currentRow()
