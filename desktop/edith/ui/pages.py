@@ -79,21 +79,43 @@ class Events(Page):
 
 
 class Device(Page):
-    FIELDS = [("Phone model", "model"), ("Android version", "android_version"),
-              ("Screen on", "screen_on")]
+    FIELDS = [
+        ("Phone model", "model", ""),
+        ("Android version", "android_version", ""),
+        ("Battery", "battery_percent", "%"),
+        ("Charging", "charging", ""),
+        ("Network", "network", ""),
+        ("Battery temperature", "battery_temp_c", " °C"),
+        ("Free storage", "free_storage_gb", " GB"),
+        ("Screen on", "screen_on", ""),
+        ("Current app", "foreground_app", ""),
+    ]
 
     def __init__(self):
-        super().__init__("Device")
+        super().__init__("Connected phone")
+        self.sync = label("Waiting for the first phone update.", "muted")
+        self.box.addWidget(self.sync)
+        grid = QGridLayout()
         self.cards = []
-        for heading, field in self.FIELDS:
+        for index, (heading, field, suffix) in enumerate(self.FIELDS):
             card = ValueCard(heading)
-            self.box.addWidget(card)
-            self.cards.append((card, field))
+            grid.addWidget(card, index // 3, index % 3)
+            self.cards.append((card, field, suffix))
+        self.box.addLayout(grid)
+        self.box.addWidget(label(
+            "Unavailable fields are either not collected by Android or disabled in Privacy & data.",
+            "muted"))
         self.box.addStretch()
 
     def refresh(self, state):
-        for card, field in self.cards:
-            card.value.setText(show(getattr(state, field)))
+        for card, field, suffix in self.cards:
+            card.value.setText(show(getattr(state, field), suffix))
+        if state.last_sync:
+            self.sync.setText(
+                f'{"CONNECTED" if state.connected else "LAST KNOWN DATA"}  ·  '
+                f'Last sync {datetime.fromtimestamp(state.last_sync).strftime("%d %b %Y, %H:%M:%S")}')
+        else:
+            self.sync.setText("Waiting for the first phone update.")
 
 
 class Info(Page):
@@ -178,6 +200,7 @@ class Freefall(Page):
         self.output.setReadOnly(True)
         self.output.setPlaceholderText("Task output and engine diagnostics will appear here.")
         self.output.setMinimumHeight(220)
+        self.output.document().setMaximumBlockCount(1000)
         output_card.box.addWidget(self.output)
         self.box.addWidget(output_card, 1)
         self.check_installation()
@@ -185,7 +208,8 @@ class Freefall(Page):
     def check_installation(self):
         self.client = find_client()
         if self.client:
-            self.engine_status.setText(f"READY  •  {self.client}")
+            self.engine_status.setText(
+                f"CLIENT DETECTED  •  {self.client}  ·  Provider and model are configured in Freefall")
             self.run_button.setEnabled(self.process.state() == QProcess.NotRunning)
         else:
             self.engine_status.setText(
@@ -248,10 +272,12 @@ class Freefall(Page):
         self.read_stderr()
         self.run_button.setEnabled(bool(self.client))
         self.stop_button.setEnabled(False)
+        normal_exit = exit_status == QProcess.NormalExit
         self.engine_status.setText(
-            "READY" if exit_code == 0 else f"FREEFALL EXITED  •  code {exit_code}")
+            "CLIENT IDLE" if normal_exit and exit_code == 0
+            else f"FREEFALL EXITED  •  code {exit_code}")
         status = "stopped" if self.stop_requested else (
-            "completed" if exit_code == 0 else "failed")
+            "completed" if normal_exit and exit_code == 0 else "failed")
         if self.current_task_id:
             self.db.finish_freefall_task(self.current_task_id, status, exit_code)
             self.current_task_id = None
@@ -330,12 +356,21 @@ class Connection(Page):
             "muted"))
         self.box.addWidget(label("Paired devices", "heading"))
         self.devices = QListWidget()
+        self.devices.setMinimumHeight(100)
         self.box.addWidget(self.devices)
+        controls = QHBoxLayout()
+        refresh = QPushButton("Refresh paired devices")
+        refresh.clicked.connect(self.refresh_devices)
         revoke = QPushButton("Revoke selected device")
         revoke.clicked.connect(self.revoke_selected)
-        self.box.addWidget(revoke)
+        controls.addWidget(refresh)
+        controls.addWidget(revoke)
+        self.box.addLayout(controls)
         self.box.addStretch()
         self.refresh_devices()
+        self.device_timer = QTimer(self)
+        self.device_timer.timeout.connect(self.refresh_devices)
+        self.device_timer.start(5000)
 
     def generate(self):
         code, ttl = self.pairing.issue_code()
@@ -355,7 +390,9 @@ class Connection(Page):
         self.devices.clear()
         for item in self.pairing.devices():
             state = "REVOKED" if item["revoked"] else "PAIRED"
-            self.devices.addItem(f'{item["device_id"]}  —  {item["name"]}  [{state}]')
+            created = datetime.fromtimestamp(item["created_at"]).strftime("%d %b %Y")                 if item.get("created_at") else "unknown date"
+            self.devices.addItem(
+                f'{item["name"]}  ·  {item["device_id"]}  ·  {state}  ·  Paired {created}')
 
     def revoke_selected(self):
         row = self.devices.currentRow()
@@ -372,7 +409,7 @@ class Connection(Page):
 
 
 class Privacy(Page):
-    CATEGORIES = ["Device status", "App activity", "Notifications", "Location"]
+    CATEGORIES = ["Device status", "App activity"]
 
     def __init__(self, db, on_cleared, on_permission=lambda: None):
         super().__init__("Privacy and data")
@@ -385,7 +422,9 @@ class Privacy(Page):
             check.toggled.connect(
                 lambda on, k=key: (db.set(k, on), on_permission()))
             card.box.addWidget(check)
-        card.box.addWidget(label("Saved now, enforced once the phone connects.", "muted"))
+        card.box.addWidget(label(
+            "Only checked categories are accepted. Notifications and location are not collected in this release.",
+            "muted"))
         self.box.addWidget(card)
         keep = Card("Keep history for")
         spin = QSpinBox()
