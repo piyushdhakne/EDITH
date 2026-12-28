@@ -5,6 +5,7 @@ on:
       - stage-3-secure-pairing
     paths:
       - "app/**"
+      - "desktop/**"
       - "*.gradle.kts"
       - "gradle.properties"
       - ".github/workflows/android.yml"
