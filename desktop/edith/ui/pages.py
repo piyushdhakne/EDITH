@@ -115,6 +115,8 @@ class Freefall(Page):
     def __init__(self, db):
         super().__init__("Freefall — computer intelligence")
         self.db = db
+        self.current_task_id = None
+        self.stop_requested = False
         self.process = QProcess(self)
         self.process.setProcessChannelMode(QProcess.SeparateChannels)
         self.process.readyReadStandardOutput.connect(self.read_stdout)
@@ -223,6 +225,9 @@ class Freefall(Page):
         self.output.appendPlainText(f"Starting Freefall in {mode} mode…")
         self.process.setProgram(program)
         self.process.setArguments(args)
+        self.current_task_id = self.db.start_freefall_task(
+            self.task.toPlainText().strip(), mode)
+        self.stop_requested = False
         self.process.start()
         self.run_button.setEnabled(False)
         self.stop_button.setEnabled(True)
@@ -245,13 +250,21 @@ class Freefall(Page):
         self.stop_button.setEnabled(False)
         self.engine_status.setText(
             "READY" if exit_code == 0 else f"FREEFALL EXITED  •  code {exit_code}")
+        status = "stopped" if self.stop_requested else (
+            "completed" if exit_code == 0 else "failed")
+        if self.current_task_id:
+            self.db.finish_freefall_task(self.current_task_id, status, exit_code)
+            self.current_task_id = None
         self.db.add_event(
             "freefall", "Freefall task finished",
-            "Completed" if exit_code == 0 else f"Exit code: {exit_code}")
+            f"{status.title()} · exit code: {exit_code}")
 
     def process_error(self, error):
         self.output.appendPlainText(f"Freefall process error: {error}")
         self.db.add_event("freefall", "Freefall launch error", str(error))
+        if self.current_task_id and self.process.state() == QProcess.NotRunning:
+            self.db.finish_freefall_task(self.current_task_id, "failed")
+            self.current_task_id = None
         if self.process.state() == QProcess.NotRunning:
             self.run_button.setEnabled(bool(self.client))
             self.stop_button.setEnabled(False)
@@ -259,6 +272,7 @@ class Freefall(Page):
 
     def stop_task(self):
         if self.process.state() != QProcess.NotRunning:
+            self.stop_requested = True
             self.db.add_event("freefall", "Freefall stop requested")
             self.process.terminate()
             QTimer.singleShot(2500, self.kill_if_running)
@@ -266,6 +280,28 @@ class Freefall(Page):
     def kill_if_running(self):
         if self.process.state() != QProcess.NotRunning:
             self.process.kill()
+
+
+class FreefallHistory(Page):
+    """Locally stored Freefall requests and their final execution status."""
+
+    def __init__(self, db):
+        super().__init__("Freefall task history")
+        self.db = db
+        self.list = EventList("No Freefall tasks have been run yet.")
+        self.box.addWidget(label(
+            "Task requests and status are stored locally. Screen captures and "
+            "Freefall output are not saved in this history.", "muted"))
+        self.box.addWidget(self.list, 1)
+
+    def refresh(self, state):
+        rows = [
+            (created_at, mode, task,
+             f"{status.upper()}" + (f" · exit code {exit_code}" if exit_code is not None else ""))
+            for _task_id, created_at, _updated_at, task, mode, status, exit_code
+            in self.db.freefall_tasks()
+        ]
+        self.list.load(rows)
 
 
 class Connection(Page):
