@@ -26,7 +26,7 @@ def build_command(task: str, mode: str = "dry-run",
         raise ValueError("Enter a task for Freefall.")
     if len(task) > 4000:
         raise ValueError("Freefall tasks must be 4,000 characters or fewer.")
-    if "\\0" in task:
+    if "\0" in task:
         raise ValueError("Freefall tasks cannot contain a null character.")
     if mode not in MODES:
         raise ValueError("Unsupported Freefall mode.")
@@ -35,7 +35,7 @@ def build_command(task: str, mode: str = "dry-run",
         private_app = private_app.strip()
         if not private_app:
             raise ValueError("Background mode requires a target app executable name.")
-        if len(private_app) > 120 or any(c in private_app for c in "\\r\\n\\0"):
+        if len(private_app) > 120 or any(c in private_app for c in "\r\n\0"):
             raise ValueError("Invalid target app executable name.")
         args.extend(["--private", private_app])
     elif private_app.strip():
