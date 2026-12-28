@@ -1,4 +1,4 @@
-"""SIMULATED phone. None of this is real phone data."""
+"""SIMULATED phone. None of this is real phone data; loopback development only."""
 import asyncio
 import json
 import threading
@@ -61,7 +61,7 @@ async def main():
     delay = 1
     while not quit_flag.is_set():
         try:
-            async with connect(f"ws://{config.HOST}:{config.PORT}/ws", proxy=None,
+            async with connect(f"ws://127.0.0.1:{config.PORT}/ws", proxy=None,
                                additional_headers={"Authorization": f"Bearer {config.TOKEN}"}
                                ) as socket:
                 await exchange(socket, hello())
