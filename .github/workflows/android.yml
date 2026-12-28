@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - "app/**"
+      - "desktop/**"
       - "*.gradle.kts"
       - "gradle.properties"
       - ".github/workflows/android.yml"
