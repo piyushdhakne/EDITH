@@ -5,15 +5,17 @@ from PySide6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QMainWindow, QScrollArea, QStackedWidget,
                                QVBoxLayout, QWidget)
 
+from edith.core.system_monitor import SystemMonitor
 from edith.server.ingest import Ingestor
 from edith.ui import pages
 
 
 class MainWindow(QMainWindow):
     NAV_ITEMS = ["⌂   Dashboard", "◷   Activity", "▤   Notifications",
-                 "▥   App usage", "◈   Device", "⌁   Connection", "⚙   Privacy"]
+                 "▥   App usage", "◈   Device", "✦   AI Engines",
+                 "⌁   Connection", "⚙   Privacy"]
     PAGE_NAMES = ["Dashboard", "Activity", "Notifications", "App usage",
-                  "Device", "Connection", "Privacy"]
+                  "Device", "AI Engines", "Connection", "Privacy"]
 
     def __init__(self, db):
         super().__init__()
@@ -22,6 +24,7 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(1100, 720)
         self.db = db
         self.ingestor = Ingestor(db, self.refresh)
+        self.system_monitor = SystemMonitor()
 
         screens = [
             pages.Dashboard(db),
@@ -30,6 +33,7 @@ class MainWindow(QMainWindow):
                          "No notifications yet. Phone notification sync is a later module."),
             pages.AppUsage(),
             pages.Device(),
+            pages.AIEngines(),
             pages.Connection(),
             pages.Privacy(db, lambda: self.ingestor.reset(),
                           lambda: self.ingestor.apply_permissions()),
@@ -84,8 +88,10 @@ class MainWindow(QMainWindow):
         top_layout.setContentsMargins(26, 13, 26, 13)
         top_layout.setSpacing(16)
 
-        self.section_label = QLabel("DASHBOARD")
+        self.section_label = QLabel("INTELLIGENCE  •  CONTROL  •  INTEGRATION")
         self.section_label.setObjectName("topbarSection")
+        top_layout.addStretch(1)
+        self.section_label.setAlignment(Qt.AlignCenter)
         top_layout.addWidget(self.section_label)
         top_layout.addStretch(1)
 
@@ -95,7 +101,7 @@ class MainWindow(QMainWindow):
         self.module_search.setClearButtonEnabled(True)
         self.module_search.setFixedWidth(270)
         self.module_search.returnPressed.connect(self.jump_to_module)
-        top_layout.addWidget(self.module_search)
+        self.module_search.setVisible(False)
 
         self.clock = QLabel()
         self.clock.setObjectName("topbarClock")
@@ -103,7 +109,7 @@ class MainWindow(QMainWindow):
         self.clock.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         top_layout.addWidget(self.clock)
 
-        local_badge = QLabel("●  LOCAL DESKTOP")
+        local_badge = QLabel("●  LOCAL DESKTOP  |  PRIVATE")
         local_badge.setObjectName("localBadge")
         top_layout.addWidget(local_badge)
 
@@ -128,6 +134,10 @@ class MainWindow(QMainWindow):
         self.clock_timer.timeout.connect(self.update_clock)
         self.clock_timer.start(1000)
         self.refresh()
+        self.sample_system()
+        self.system_timer = QTimer(self)
+        self.system_timer.timeout.connect(self.sample_system)
+        self.system_timer.start(2000)
 
         self.purge_timer = QTimer(self)
         self.purge_timer.timeout.connect(self.purge)
@@ -150,7 +160,7 @@ class MainWindow(QMainWindow):
     def stack_index(self, index):
         if 0 <= index < self.stack.count():
             self.stack.setCurrentIndex(index)
-            self.section_label.setText(self.PAGE_NAMES[index].upper())
+            self.section_label.setToolTip(self.PAGE_NAMES[index])
 
     def purge(self):
         self.db.purge()
@@ -159,3 +169,11 @@ class MainWindow(QMainWindow):
     def refresh(self):
         for page in self.pages:
             page.refresh(self.ingestor.state)
+
+    def sample_system(self):
+        try:
+            snapshot = self.system_monitor.sample()
+            self.pages[0].set_system_snapshot(snapshot)
+        except Exception:
+            # Telemetry is non-critical: a failed sample must not crash the desktop UI.
+            self.pages[0].pc_hint.setText("System telemetry temporarily unavailable.")

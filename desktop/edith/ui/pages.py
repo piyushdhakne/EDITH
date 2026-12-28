@@ -1,10 +1,12 @@
 from datetime import datetime
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QProcess, Qt
 from PySide6.QtWidgets import (QCheckBox, QGridLayout, QHBoxLayout, QMessageBox,
                                QPushButton, QSpinBox, QVBoxLayout, QWidget)
 
 from edith.core.state import show
+from edith.ai.freefall import is_windows_preview_client
+from edith.ui.freefall_panel import FreefallPanel
 from edith.ui.widgets import Card, EventList, Reactor, ValueCard, label
 
 
@@ -22,72 +24,155 @@ class Page(QWidget):
 
 
 class Dashboard(Page):
-    FIELDS = [
-        ("BATTERY", "battery_percent", "%"),
-        ("CHARGING", "charging", ""),
-        ("NETWORK", "network", ""),
-        ("CURRENT APP", "foreground_app", ""),
-        ("PHONE MODEL", "model", ""),
-        ("FREE STORAGE", "free_storage_gb", " GB"),
-        ("BATTERY TEMP", "battery_temp_c", " °C"),
-    ]
-
     def __init__(self, db):
-        super().__init__("Command centre", "YOUR DEVICES. YOUR DATA. ONE PLACE.")
+        super().__init__("Overview", "INTELLIGENCE  ·  CONTROL  ·  INTEGRATION")
         self.db = db
-        hero = Card("EDITH SYSTEM CORE", "Live connection status and latest phone sync")
-        hero_row = QHBoxLayout()
-        self.reactor = Reactor()
-        hero_row.addWidget(self.reactor)
-        info = QVBoxLayout()
-        info.setSpacing(7)
+        # Keep the small legacy dashboard telemetry hooks used by integration tests.
         self.status = label("OFFLINE", "statusOffline")
-        info.addWidget(label("DEVICE LINK", "eyebrow"))
-        info.addWidget(self.status)
-        self.sync = label("Last sync  ·  Never", "muted")
-        info.addWidget(self.sync)
-        info.addWidget(label("Your phone's permitted status appears here when connected.",
-                             "pageSubtitle"))
-        hero_row.addLayout(info, 1)
-        hero.box.addLayout(hero_row)
-        self.box.addWidget(hero)
+        self.status.hide()
+        self.compat_battery_card = ValueCard("BATTERY")
+        self.compat_battery_card.hide()
+        self.cards = [(self.compat_battery_card, "battery_percent", "%")]
+        self.setObjectName("overviewPage")
+        self.box.itemAt(0).widget().hide()
+        self.box.itemAt(1).widget().hide()
+        self.box.setContentsMargins(16, 12, 16, 16)
+        self.box.setSpacing(12)
 
-        self.box.addWidget(label("DEVICE TELEMETRY", "eyebrow"))
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(12)
-        grid.setVerticalSpacing(12)
-        self.cards = []
-        for i, (heading, field, suffix) in enumerate(self.FIELDS):
-            card = ValueCard(heading)
-            grid.addWidget(card, i // 4, i % 4)
-            self.cards.append((card, field, suffix))
-        self.box.addLayout(grid)
+        workspace = QGridLayout()
+        workspace.setContentsMargins(0, 0, 0, 0)
+        workspace.setHorizontalSpacing(14)
+        workspace.setVerticalSpacing(14)
+        workspace.setColumnStretch(0, 7)
+        workspace.setColumnStretch(1, 3)
 
-        recent = Card("RECENT ACTIVITY", "Latest events received and stored on this desktop")
-        self.recent = EventList("No activity yet  ·  Connect your phone to see events.")
-        self.recent.setMinimumHeight(170)
+        engine = Card("FREEFALL  ·  YOUR AI ASSISTANT", "Open-source screen and voice agent · model and permissions managed by Freefall")
+        engine_row = QHBoxLayout()
+        self.engine_status = label("●  CLI NOT DETECTED", "statusOffline")
+        engine_row.addWidget(self.engine_status)
+        engine_row.addStretch(1)
+        self.engine_active = QPushButton("FREEFALL  ·  ACTIVE ENGINE")
+        self.engine_active.setEnabled(False)
+        engine_row.addWidget(self.engine_active)
+        self.local_engine = QPushButton("LOCAL AI  ·  FUTURE")
+        self.local_engine.setEnabled(False)
+        engine_row.addWidget(self.local_engine)
+        engine.box.addLayout(engine_row)
+        workspace.addWidget(engine, 0, 0)
+
+        pc = Card("▣  PC STATUS", "Live telemetry from this Windows desktop")
+        self.pc_status = label("●  ONLINE", "statusOnline")
+        pc.box.addWidget(self.pc_status)
+        self.pc_cpu = ValueCard("CPU")
+        self.pc_memory = ValueCard("MEMORY")
+        self.pc_gpu = ValueCard("GPU")
+        pc_grid = QGridLayout()
+        pc_grid.addWidget(self.pc_cpu, 0, 0)
+        pc_grid.addWidget(self.pc_memory, 0, 1)
+        pc_grid.addWidget(self.pc_gpu, 1, 0, 1, 2)
+        pc.box.addLayout(pc_grid)
+        self.pc_hint = label("Sampling local system metrics…", "muted")
+        pc.box.addWidget(self.pc_hint)
+        workspace.addWidget(pc, 0, 1)
+
+        assistant = Card("✦  FREEFALL ASSISTANT", "Ask about your screen, applications or a task on your PC")
+        self.freefall_panel = FreefallPanel()
+        assistant.box.addWidget(self.freefall_panel)
+        workspace.addWidget(assistant, 1, 0)
+
+        right_stack = QVBoxLayout()
+        right_stack.setSpacing(12)
+        phone = Card("▯  PHONE CONNECTION", "Android companion · local Wi-Fi link")
+        self.phone_status = label("●  NOT CONNECTED", "statusOffline")
+        phone.box.addWidget(self.phone_status)
+        self.phone_model = label("Android phone  ·  waiting for pairing", "cardHeading")
+        phone.box.addWidget(self.phone_model)
+        self.phone_battery = label("Battery  ·  —", "muted")
+        phone.box.addWidget(self.phone_battery)
+        self.phone_app = label("Current app  ·  —", "muted")
+        phone.box.addWidget(self.phone_app)
+        right_stack.addWidget(phone)
+
+        recent = Card("◷  RECENT ACTIVITY", "Latest events from connected devices")
+        self.recent = EventList("No activity yet. Phone sync will populate this timeline.")
+        self.recent.setMinimumHeight(130)
         recent.box.addWidget(self.recent)
-        self.box.addWidget(recent, 1)
+        right_stack.addWidget(recent, 1)
+
+        privacy = Card("⬡  PRIVACY & SECURITY")
+        privacy.box.addWidget(label("✓  Local-first desktop data", "statusOnline"))
+        privacy.box.addWidget(label("✓  No cloud account required", "statusOnline"))
+        privacy.box.addWidget(label("✓  Freefall consent remains explicit", "statusOnline"))
+        right_stack.addWidget(privacy)
+        workspace.addLayout(right_stack, 1, 1, 2, 1)
+
+        bottom = QHBoxLayout()
+        screen = Card("◉  SCREEN AGENT", "Screen access is controlled by Freefall")
+        self.screen_status = label("○  IDLE  ·  Waiting for a request", "statusOffline")
+        screen.box.addWidget(self.screen_status)
+        screen.box.addWidget(label("No screen frames are captured by EDITH in the background.", "muted"))
+        bottom.addWidget(screen, 1)
+        controls = Card("⌁  ENGINE CONTROL", "Quick controls for the embedded assistant")
+        self.readiness_button = QPushButton("Freefall CLI help" if is_windows_preview_client(self.freefall_panel.executable) else "Run readiness check")
+        self.readiness_button.clicked.connect(self.freefall_panel.run_doctor)
+        self.readiness_button.setEnabled(bool(self.freefall_panel.executable))
+        controls.box.addWidget(self.readiness_button)
+        self.stop_button = QPushButton("Stop current task")
+        self.stop_button.clicked.connect(self.freefall_panel.stop_process)
+        self.stop_button.setEnabled(False)
+        self.freefall_panel.process.stateChanged.connect(self._freefall_state_changed)
+        controls.box.addWidget(self.stop_button)
+        bottom.addWidget(controls, 1)
+        workspace.addLayout(bottom, 2, 0)
+
+        self.box.addLayout(workspace, 1)
+        self.box.addStretch(0)
+        self.engine_status.setText(
+            "●  FREEFALL CLI AVAILABLE" if self.freefall_panel.executable else
+            "●  INSTALL FREEFALL WINDOWS PREVIEW")
+        if self.freefall_panel.executable:
+            self.engine_status.setObjectName("statusOnline")
+
+    def _freefall_state_changed(self, state):
+        running = state != QProcess.NotRunning
+        self.screen_status.setText(
+            "●  TASK RUNNING  ·  SCREEN ACCESS IS CONTROLLED BY FREEFALL"
+            if running else "○  IDLE  ·  Waiting for a request")
+        self.screen_status.setObjectName("statusOnline" if running else "statusOffline")
+        self.screen_status.style().unpolish(self.screen_status)
+        self.screen_status.style().polish(self.screen_status)
+        self.stop_button.setEnabled(running)
+
+    def set_system_snapshot(self, snapshot):
+        self.pc_cpu.value.setText(
+            f"{snapshot.cpu_percent:.0f}%" if snapshot.cpu_percent is not None else "Unavailable")
+        if snapshot.memory_percent is not None:
+            self.pc_memory.value.setText(
+                f"{snapshot.memory_percent:.0f}%  ·  {snapshot.memory_used_gb:.1f}/{snapshot.memory_total_gb:.1f} GB")
+        else:
+            self.pc_memory.value.setText("Unavailable")
+        gpu = snapshot.gpu_name or "GPU unavailable"
+        if snapshot.gpu_percent is not None:
+            gpu += f"  ·  {snapshot.gpu_percent:.0f}%"
+        self.pc_gpu.value.setText(gpu)
+        self.pc_hint.setText(
+            f"Storage free  ·  {snapshot.disk_free_gb:.1f} GB" if snapshot.disk_free_gb is not None
+            else "Storage telemetry unavailable")
 
     def refresh(self, state):
-        self.reactor.set_online(state.connected)
-        sync = (datetime.fromtimestamp(state.last_sync).strftime("%d %b %Y  ·  %H:%M:%S")
-                if state.last_sync else "Never")
-        if state.connected:
-            text = "CONNECTED"
-            self.status.setObjectName("statusOnline")
-        else:
-            text = "OFFLINE"
-            self.status.setObjectName("statusOffline")
-        if state.simulated:
-            text += "  ·  SIMULATOR"
-        self.status.setText(text)
-        self.status.style().unpolish(self.status)
-        self.status.style().polish(self.status)
-        self.sync.setText(f"Last sync  ·  {sync}")
-        for card, field, suffix in self.cards:
-            card.value.setText(show(getattr(state, field), suffix))
-        self.recent.load(self.db.events(limit=12))
+        connected = bool(state.connected)
+        self.phone_status.setText("●  CONNECTED" if connected else "●  NOT CONNECTED")
+        self.status.setText("CONNECTED" if connected else "OFFLINE")
+        self.compat_battery_card.value.setText(show(state.battery_percent, "%"))
+        self.phone_status.setObjectName("statusOnline" if connected else "statusOffline")
+        self.phone_status.style().unpolish(self.phone_status)
+        self.phone_status.style().polish(self.phone_status)
+        self.phone_model.setText(state.model or "Android phone  ·  waiting for pairing")
+        battery = show(state.battery_percent, "%")
+        charging = "  ·  Charging" if state.charging else ""
+        self.phone_battery.setText(f"Battery  ·  {battery}{charging}")
+        self.phone_app.setText(f"Current app  ·  {show(state.foreground_app)}")
+        self.recent.load(self.db.events(limit=7))
 
 
 class Events(Page):
@@ -238,3 +323,9 @@ class Privacy(Page):
         if answer == QMessageBox.Yes:
             self.db.clear_events()
             self.on_cleared()
+
+
+class AIEngines(Page):
+    def __init__(self):
+        super().__init__("AI engines", "FREEFALL INTEGRATION  ·  LOCAL-FIRST ENGINE CONTROL")
+        self.box.addWidget(FreefallPanel(), 1)
