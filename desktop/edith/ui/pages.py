@@ -3,11 +3,14 @@ import io
 import json
 
 import qrcode
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QProcess, Qt, QTimer
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import (QCheckBox, QGridLayout, QHBoxLayout, QLabel,
-                               QListWidget, QMessageBox, QPushButton, QSpinBox,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QGridLayout, QHBoxLayout,
+                               QLabel, QLineEdit, QListWidget, QMessageBox,
+                               QPlainTextEdit, QPushButton, QSpinBox,
                                QVBoxLayout, QWidget)
+
+from edith.freefall.adapter import build_command, find_client
 
 from edith.core.state import show
 from edith.ui.widgets import Card, EventList, Reactor, ValueCard, label
@@ -104,6 +107,158 @@ class Info(Page):
             card.box.addWidget(btn)
         self.box.addWidget(card)
         self.box.addStretch()
+
+
+class Freefall(Page):
+    """EDITH's UI for the official Freefall Windows computer-use client."""
+
+    def __init__(self):
+        super().__init__("Freefall — computer intelligence")
+        self.process = QProcess(self)
+        self.process.setProcessChannelMode(QProcess.SeparateChannels)
+        self.process.readyReadStandardOutput.connect(self.read_stdout)
+        self.process.readyReadStandardError.connect(self.read_stderr)
+        self.process.finished.connect(self.finished)
+        self.process.errorOccurred.connect(self.process_error)
+        self.client = None
+
+        intro = Card("Freefall engine")
+        intro.box.addWidget(label(
+            "Freefall is EDITH's screen-aware computer-use engine. It runs on this PC; "
+            "the Android app only supplies phone telemetry. Freefall uses its own "
+            "configured model and safety checks.", "muted"))
+        self.engine_status = label("Checking for Freefall Windows client…", "status")
+        intro.box.addWidget(self.engine_status)
+        refresh = QPushButton("Check installation")
+        refresh.clicked.connect(self.check_installation)
+        intro.box.addWidget(refresh)
+        self.box.addWidget(intro)
+
+        task_card = Card("Give EDITH a task")
+        self.task = QPlainTextEdit()
+        self.task.setPlaceholderText(
+            "Example: Open Calculator and calculate 125 multiplied by 48.")
+        self.task.setFixedHeight(100)
+        task_card.box.addWidget(self.task)
+
+        row = QHBoxLayout()
+        self.mode = QComboBox()
+        self.mode.addItem("Dry run — plan only", "dry-run")
+        self.mode.addItem("Guide — explain, don't act", "guide")
+        self.mode.addItem("Background — act in one selected app", "background")
+        row.addWidget(label("Execution mode"))
+        row.addWidget(self.mode, 1)
+        task_card.box.addLayout(row)
+
+        target_row = QHBoxLayout()
+        target_row.addWidget(label("Target app executable"))
+        self.target = QLineEdit()
+        self.target.setPlaceholderText("Required only for Background, e.g. notepad.exe")
+        target_row.addWidget(self.target, 1)
+        task_card.box.addLayout(target_row)
+        self.mode.currentIndexChanged.connect(self.update_target_state)
+        self.update_target_state()
+
+        actions = QHBoxLayout()
+        self.run_button = QPushButton("Run with Freefall")
+        self.run_button.clicked.connect(self.run_task)
+        self.stop_button = QPushButton("Stop")
+        self.stop_button.setEnabled(False)
+        self.stop_button.clicked.connect(self.stop_task)
+        actions.addWidget(self.run_button)
+        actions.addWidget(self.stop_button)
+        task_card.box.addLayout(actions)
+        self.box.addWidget(task_card)
+
+        output_card = Card("Freefall activity")
+        self.output = QPlainTextEdit()
+        self.output.setReadOnly(True)
+        self.output.setPlaceholderText("Task output and engine diagnostics will appear here.")
+        self.output.setMinimumHeight(220)
+        output_card.box.addWidget(self.output)
+        self.box.addWidget(output_card, 1)
+        self.check_installation()
+
+    def check_installation(self):
+        self.client = find_client()
+        if self.client:
+            self.engine_status.setText(f"READY  •  {self.client}")
+            self.run_button.setEnabled(self.process.state() == QProcess.NotRunning)
+        else:
+            self.engine_status.setText(
+                "NOT INSTALLED  •  Install the official Freefall Windows MSI, then restart EDITH.")
+            self.run_button.setEnabled(False)
+
+    def update_target_state(self, *_):
+        self.target.setEnabled(self.mode.currentData() == "background")
+
+    def run_task(self):
+        if self.process.state() != QProcess.NotRunning:
+            return
+        self.check_installation()
+        if not self.client:
+            self.output.appendPlainText(
+                "Freefall Windows client was not found. Install it from "
+                "https://github.com/walidboulanouar/freefall/releases/latest "
+                "and restart EDITH.")
+            return
+        mode = self.mode.currentData()
+        if mode == "background":
+            answer = QMessageBox.question(
+                self, "Confirm Freefall computer control",
+                "Freefall will capture the selected app and may interact with it. "
+                "Its own safety checks remain active. Continue?",
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+            if answer != QMessageBox.Yes:
+                return
+        try:
+            program, args = build_command(
+                self.task.toPlainText(), mode, self.target.text(), self.client)
+        except ValueError as error:
+            QMessageBox.warning(self, "Freefall task", str(error))
+            return
+        self.output.clear()
+        self.output.appendPlainText(f"Starting Freefall in {mode} mode…")
+        self.process.setProgram(program)
+        self.process.setArguments(args)
+        self.process.start()
+        self.run_button.setEnabled(False)
+        self.stop_button.setEnabled(True)
+        self.engine_status.setText("STARTING FREEFALL…")
+
+    def read_stdout(self):
+        data = bytes(self.process.readAllStandardOutput()).decode("utf-8", errors="replace")
+        if data:
+            self.output.appendPlainText(data.rstrip())
+
+    def read_stderr(self):
+        data = bytes(self.process.readAllStandardError()).decode("utf-8", errors="replace")
+        if data:
+            self.output.appendPlainText("[Freefall] " + data.rstrip())
+
+    def finished(self, exit_code, _exit_status):
+        self.read_stdout()
+        self.read_stderr()
+        self.run_button.setEnabled(bool(self.client))
+        self.stop_button.setEnabled(False)
+        self.engine_status.setText(
+            "READY" if exit_code == 0 else f"FREEFALL EXITED  •  code {exit_code}")
+
+    def process_error(self, error):
+        self.output.appendPlainText(f"Freefall process error: {error}")
+        if self.process.state() == QProcess.NotRunning:
+            self.run_button.setEnabled(bool(self.client))
+            self.stop_button.setEnabled(False)
+            self.engine_status.setText("FREEFALL COULD NOT START")
+
+    def stop_task(self):
+        if self.process.state() != QProcess.NotRunning:
+            self.process.terminate()
+            QTimer.singleShot(2500, self.kill_if_running)
+
+    def kill_if_running(self):
+        if self.process.state() != QProcess.NotRunning:
+            self.process.kill()
 
 
 class Connection(Page):
