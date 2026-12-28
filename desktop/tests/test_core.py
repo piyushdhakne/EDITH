@@ -35,6 +35,26 @@ class CoreTests(unittest.TestCase):
         self.assertIsNone(db.get("phone_state"))
         db.close()
 
+    def test_freefall_task_lifecycle_is_persisted(self):
+        db = Database(":memory:")
+        task_id = db.start_freefall_task("Open Calculator", "dry-run")
+        row = db.freefall_tasks()[0]
+        self.assertEqual((row[0], row[3], row[4], row[5]),
+                         (task_id, "Open Calculator", "dry-run", "running"))
+        db.finish_freefall_task(task_id, "completed", 0)
+        row = db.freefall_tasks()[0]
+        self.assertEqual((row[5], row[6]), ("completed", 0))
+        db.close()
+
+    def test_freefall_task_status_is_validated_and_history_clears(self):
+        db = Database(":memory:")
+        task_id = db.start_freefall_task("Check status", "guide")
+        with self.assertRaises(ValueError):
+            db.finish_freefall_task(task_id, "unknown")
+        db.clear_events()
+        self.assertEqual(db.freefall_tasks(), [])
+        db.close()
+
     def test_duplicate_event(self):
         db = Database(":memory:")
         self.assertTrue(db.add_event("x", "a", event_id="1"))
